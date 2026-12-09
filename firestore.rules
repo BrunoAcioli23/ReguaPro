@@ -1,63 +1,141 @@
-// ============================================
-// REGRAS DE SEGURANÇA DO FIRESTORE
-// ============================================
-// Copie e cole estas regras no Firebase Console > Firestore Database > Rules
-
 rules_version = '2';
+
+// RéguaPro v2
+// - O perfil e os serviços da barbearia são públicos (a página de agendamento precisa deles).
+// - Clientes, atendimentos, produtos e agendamentos só a dona da conta lê.
+// - O cliente agenda sem login: cria o agendamento (privado) e o "ocupado" (público, sem dados pessoais)
+//   na mesma escrita, um "ocupado" para cada horário que o serviço cobre. O id do "ocupado" é o
+//   próprio horário e ele só pode ser criado uma vez: dois clientes nunca ficam com o mesmo horário.
+// - Fila: o cliente entra sem login criando "fila" (privado: nome, telefone, token) e "filaPublica"
+//   (só status e hora) com o mesmo id. Para sair, ele manda o token, que as regras conferem no privado.
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // ============================================
-    // COLLECTION: barbearias
-    // Cada usuário só pode acessar sua própria barbearia
-    // ============================================
-    match /barbearias/{userId} {
-      // Permitir leitura e escrita apenas para o dono
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-      
-      // Subcollection: servicos
-      // Serviços da barbearia
-      match /servicos/{servicoId} {
-        allow read, write: if request.auth != null && request.auth.uid == userId;
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function shopPath(uid) {
+      return /databases/$(database)/documents/estabelecimentos/$(uid);
+    }
+
+    function validNovoAgendamento(uid, agId) {
+      let d = request.resource.data;
+      let ocupado = /databases/$(database)/documents/estabelecimentos/$(uid)/ocupados/$(d.slotId);
+      let ultimo = /databases/$(database)/documents/estabelecimentos/$(uid)/ocupados/$(d.slots[d.slots.size() - 1]);
+      let servico = /databases/$(database)/documents/estabelecimentos/$(uid)/servicos/$(d.servicoId);
+      return d.keys().hasOnly(['slotId', 'slots', 'clienteNome', 'clienteTelefone', 'servicoId', 'servicoNome', 'preco', 'duracaoMin', 'inicio', 'status', 'criadoEm'])
+        && d.status == 'pendente'
+        && d.slots is list && d.slots.size() >= 1 && d.slots.size() <= 12
+        && d.slots[0] == d.slotId
+        && d.clienteNome is string && d.clienteNome.size() >= 2 && d.clienteNome.size() <= 80
+        && d.clienteTelefone is string && d.clienteTelefone.size() >= 10 && d.clienteTelefone.size() <= 20
+        && d.inicio is timestamp && d.inicio > request.time
+        && d.criadoEm == request.time
+        && get(shopPath(uid)).data.agendamentoOnline == true
+        && exists(servico)
+        && d.preco == get(servico).data.preco
+        && existsAfter(ocupado)
+        && getAfter(ocupado).data.agendamentoId == agId
+        && getAfter(ultimo).data.agendamentoId == agId;
+    }
+
+    function validNovoOcupado(uid, slot) {
+      let d = request.resource.data;
+      let ag = /databases/$(database)/documents/estabelecimentos/$(uid)/agendamentos/$(d.agendamentoId);
+      return d.keys().hasOnly(['data', 'hora', 'agendamentoId', 'status'])
+        && d.status == 'pendente'
+        && d.data is string && d.hora is string
+        && slot == d.data + '_' + d.hora.replace(':', '')
+        && existsAfter(ag)
+        && slot in getAfter(ag).data.slots;
+    }
+
+    function filaPrivadaPath(uid, id) {
+      return /databases/$(database)/documents/estabelecimentos/$(uid)/fila/$(id);
+    }
+
+    function validEntradaFila(uid, id) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['status', 'entrouEm'])
+        && d.status == 'aguardando'
+        && d.entrouEm == request.time
+        && get(shopPath(uid)).data.get('filaAberta', false) == true
+        && existsAfter(filaPrivadaPath(uid, id));
+    }
+
+    function validFilaPrivada(uid, id) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['nome', 'telefone', 'token', 'entrouEm'])
+        && d.nome is string && d.nome.size() >= 2 && d.nome.size() <= 60
+        && d.telefone is string && d.telefone.size() <= 20
+        && d.token is string && d.token.size() >= 24
+        && d.entrouEm == request.time
+        && existsAfter(/databases/$(database)/documents/estabelecimentos/$(uid)/filaPublica/$(id));
+    }
+
+    // O cliente só pode desistir do próprio lugar, enquanto ainda está aguardando.
+    function validSaidaFila(uid, id) {
+      return resource.data.status == 'aguardando'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'token'])
+        && request.resource.data.status == 'saiu'
+        && request.resource.data.token == get(filaPrivadaPath(uid, id)).data.token;
+    }
+
+    match /estabelecimentos/{uid} {
+      allow read: if true;
+      allow create: if isOwner(uid)
+        && request.resource.data.plano in ['inicial', 'platinum', 'empresarial']
+        && request.resource.data.agendamentoOnline == false;
+      allow update: if isOwner(uid)
+        && request.resource.data.plano in ['inicial', 'platinum', 'empresarial'];
+      allow delete: if false;
+
+      match /servicos/{id} {
+        allow read: if true;
+        allow write: if isOwner(uid);
       }
-      
-      // Subcollection: produtos
-      // Produtos da barbearia
-      match /produtos/{produtoId} {
-        allow read, write: if request.auth != null && request.auth.uid == userId;
+
+      match /produtos/{id} {
+        allow read, write: if isOwner(uid);
+      }
+
+      match /clientes/{id} {
+        allow read, write: if isOwner(uid);
+      }
+
+      match /atendimentos/{id} {
+        allow read, write: if isOwner(uid);
+      }
+
+      match /agendamentos/{agId} {
+        allow read, update, delete: if isOwner(uid);
+        allow create: if isOwner(uid) || validNovoAgendamento(uid, agId);
+      }
+
+      match /ocupados/{slot} {
+        allow read: if true;
+        allow update, delete: if isOwner(uid);
+        allow create: if isOwner(uid) || validNovoOcupado(uid, slot);
+      }
+
+      match /fila/{id} {
+        allow read, update, delete: if isOwner(uid);
+        allow create: if isOwner(uid) || validFilaPrivada(uid, id);
+      }
+
+      match /filaPublica/{id} {
+        allow read: if true;
+        allow create: if isOwner(uid) || validEntradaFila(uid, id);
+        allow update: if isOwner(uid) || validSaidaFila(uid, id);
+        allow delete: if isOwner(uid);
       }
     }
-    
-    // ============================================
-    // COLLECTION: atendimentos
-    // Atendimentos de todas as barbearias
-    // Cada barbearia só pode acessar seus próprios atendimentos
-    // ============================================
-    match /atendimentos/{atendimentoId} {
-      // Permitir leitura apenas se o atendimento pertence à barbearia do usuário
-      allow read: if request.auth != null 
-        && request.auth.uid == resource.data.barbeariaId;
-      
-      // Permitir criação apenas se o barbeariaId no documento é do usuário autenticado
-      allow create: if request.auth != null 
-        && request.auth.uid == request.resource.data.barbeariaId;
-      
-      // Permitir atualização e exclusão apenas se o atendimento pertence à barbearia do usuário
-      allow update, delete: if request.auth != null 
-        && request.auth.uid == resource.data.barbeariaId;
+
+    // Tudo que não foi liberado acima (inclusive as coleções da v1) fica fechado.
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }
-
-// ============================================
-// COMO APLICAR ESTAS REGRAS:
-// ============================================
-// 1. Acesse Firebase Console (https://console.firebase.google.com/)
-// 2. Selecione seu projeto
-// 3. No menu lateral, clique em "Firestore Database"
-// 4. Clique na aba "Regras" (Rules)
-// 5. Copie e cole todo o conteúdo acima
-// 6. Clique em "Publicar" (Publish)
-//
-// IMPORTANTE: Teste suas regras antes de publicar!
-// Use o simulador de regras no console do Firebase

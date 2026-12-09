@@ -1,0 +1,111 @@
+@import "tailwindcss";
+
+/* ============================================================
+   RéguaPro — as cores do poste de barbeiro
+   Preto de base, branco no texto, vermelho na ação, azul no que pede atenção.
+   Cada cor tem uma versão para preencher (texto branco por cima) e outra para texto sobre o preto.
+   ============================================================ */
+@theme {
+  --font-sans: "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+
+  --color-bg: #0a0a0b;
+  --color-surface: #141416;
+  --color-raised: #1c1c1f;
+  --color-line: #27272b;
+  --color-line-strong: #3a3a40;
+
+  --color-ink: #f5f5f5;
+  --color-muted: #a1a1aa;
+  --color-faint: #7c7c85;
+
+  /* vermelho: ação principal, seleção, marca */
+  --color-primary: #d92b34;
+  --color-primary-hover: #e53b44;
+  --color-primary-fg: #f05252;
+  --color-primary-soft: #d92b3424;
+
+  /* azul: pedidos esperando resposta, informação, foco */
+  --color-info: #2563eb;
+  --color-info-fg: #4c8dff;
+  --color-info-soft: #2563eb29;
+
+  --color-chart: #3b82f6;
+
+  --color-danger: #f05252;
+  --color-danger-soft: #d92b341f;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+
+  --animate-draw: draw 900ms cubic-bezier(0.65, 0, 0.35, 1) both;
+  --animate-settle: settle 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+  @keyframes draw {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+  @keyframes settle {
+    from { opacity: 0; transform: translateX(-12px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-bg text-ink font-sans antialiased;
+    font-feature-settings: "tnum" 0;
+    line-height: 1.55;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-info-fg);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  ::selection {
+    background: var(--color-info);
+    color: #fff;
+  }
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="time"]::-webkit-calendar-picker-indicator {
+    filter: invert(0.75);
+    cursor: pointer;
+  }
+  dialog::backdrop {
+    background: rgb(0 0 0 / 0.72);
+    backdrop-filter: blur(2px);
+  }
+}
+
+@utility display {
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.02;
+}
+
+/* As listras do poste de barbeiro. Usado com parcimônia: marca, um traço no hero, o plano em destaque. */
+@utility listras {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--color-primary) 0 8px,
+    #f5f5f5 8px 16px,
+    var(--color-info) 16px 24px,
+    #f5f5f5 24px 32px
+  );
+}
+
+@utility num {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+  }
+}
