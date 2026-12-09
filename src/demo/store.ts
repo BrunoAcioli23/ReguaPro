@@ -31,8 +31,8 @@ export class Timestamp {
 
 export type Data = Record<string, unknown>
 
-const KEY = 'reguapro:demo:db:v2'
-const AUTH_KEY = 'reguapro:demo:auth:v1'
+const KEY = 'reguapro:demo:db:v3'
+const AUTH_KEY = 'reguapro:demo:auth:v2'
 
 function encode(v: unknown): unknown {
   if (v instanceof Timestamp) return { __ts: v.toMillis() }

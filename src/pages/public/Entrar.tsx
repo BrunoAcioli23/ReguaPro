@@ -7,6 +7,7 @@ import { Button, Field, Input } from '@/components/ui'
 import { useAuth } from '@/hooks/auth'
 import { auth } from '@/lib/firebase'
 import { authErro } from '@/lib/authErrors'
+import { CADASTRO_ABERTO, contatoLink } from '@/lib/config'
 
 export default function Entrar() {
   const { user, shop, loading } = useAuth()
@@ -69,9 +70,15 @@ export default function Entrar() {
           </form>
           <p className="mt-10 border-t border-line pt-6 text-sm text-muted">
             Ainda não usa o RéguaPro?{' '}
-            <Link to="/criar-conta" className="font-semibold text-primary-fg hover:underline">
-              Criar conta
-            </Link>
+            {CADASTRO_ABERTO ? (
+              <Link to="/criar-conta" className="font-semibold text-primary-fg hover:underline">
+                Criar conta
+              </Link>
+            ) : (
+              <a href={contatoLink('Olá! Quero usar o RéguaPro na minha barbearia.')} target="_blank" rel="noreferrer" className="font-semibold text-primary-fg hover:underline">
+                Fale com a gente
+              </a>
+            )}
           </p>
           <p className="mt-3 text-sm text-muted">
             Quer marcar um corte?{' '}

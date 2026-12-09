@@ -11,7 +11,7 @@ export default function DemoBanner() {
     }
   }, [])
   return (
-    <div className="flex min-h-8 flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-info px-4 py-1.5 text-center text-[0.8rem] font-medium text-white">
+    <div data-demo-banner className="flex min-h-8 flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-info px-4 py-1.5 text-center text-[0.8rem] font-medium text-white">
       <span className="sm:hidden">Demonstração com dados fictícios.</span>
       <span className="max-sm:hidden">Modo demonstração: dados fictícios, salvos só neste navegador. Nada vai para o Firebase.</span>
       <button onClick={recomecar} className="font-bold underline underline-offset-2 hover:no-underline">

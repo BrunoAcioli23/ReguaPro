@@ -8,7 +8,7 @@ export interface User {
   displayName: string | null
 }
 
-export const DEMO_USER: User = { uid: 'demo', email: 'demo@reguapro.app', displayName: 'Guh' }
+export const DEMO_USER: User = { uid: 'demo', email: 'demo@reguapro.app', displayName: 'Diego' }
 
 const salvo = authStorage.ler()
 let atual: User | null = salvo === undefined ? DEMO_USER : salvo
