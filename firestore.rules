@@ -85,11 +85,14 @@ service cloud.firestore {
 
     match /estabelecimentos/{uid} {
       allow read: if true;
+      // O logo fica no próprio documento (imagem reduzida pelo app); o limite evita documentos enormes.
       allow create: if isOwner(uid)
         && request.resource.data.plano in ['inicial', 'platinum', 'empresarial']
-        && request.resource.data.agendamentoOnline == false;
+        && request.resource.data.agendamentoOnline == false
+        && request.resource.data.get('logoUrl', '').size() < 200000;
       allow update: if isOwner(uid)
-        && request.resource.data.plano in ['inicial', 'platinum', 'empresarial'];
+        && request.resource.data.plano in ['inicial', 'platinum', 'empresarial']
+        && request.resource.data.get('logoUrl', '').size() < 200000;
       allow delete: if false;
 
       match /servicos/{id} {

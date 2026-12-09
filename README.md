@@ -2,7 +2,7 @@
 
 Gestão para barbearias: atendimentos, clientes, faturamento e agenda online.
 
-**v2** — Vite + React 19 + TypeScript + Tailwind 4 + Firebase (Auth, Firestore, Storage).
+**v2** — Vite + React 19 + TypeScript + Tailwind 4 + Firebase (Auth e Firestore, cabe no plano gratuito).
 A v1 (HTML/JS puro) está guardada em [`legacy/`](legacy/) só para consulta.
 
 ## Rodar
@@ -71,10 +71,11 @@ conferem com o do documento privado. Chamar, registrar e tirar da fila são feit
 ## Publicar
 
 1. **Regras do Firebase** (obrigatório antes de usar):
-   `firebase deploy --only firestore:rules,storage`
-   Atenção: as regras novas fecham as coleções da v1 (`barbearias/`, `atendimentos/`).
-2. **Site**: o workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) publica no GitHub Pages a cada push na `main`.
-   Em *Settings → Pages*, mude a origem para **GitHub Actions**. O domínio vem de `public/CNAME`.
+   `firebase deploy --only firestore`
+   No console: ative o login por **E-mail/senha** e inclua o domínio do site em *Domínios autorizados*.
+   Não precisa de Storage: o logo é reduzido pelo app e fica no documento da barbearia.
+2. **Site**: o workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) publica no GitHub Pages a cada push na `main`
+   (*Settings → Pages* com origem **GitHub Actions** e o domínio em *Custom domain*).
 
 ## Ainda não existe
 
