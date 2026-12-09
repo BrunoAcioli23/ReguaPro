@@ -80,7 +80,7 @@ function Perfil() {
             <Button variant="secondary" size="sm" loading={enviando} onClick={() => fileRef.current?.click()}>
               <ImageUp className="size-4" /> {shop.logoUrl ? 'Trocar logo' : 'Enviar logo'}
             </Button>
-            <p className="mt-1 text-xs text-faint">Quadrado, JPG ou PNG, até 2 MB.</p>
+            <p className="mt-1 text-xs text-faint">JPG ou PNG, de preferência quadrado.</p>
           </div>
         </div>
         <Field label="Nome da barbearia">{(id) => <Input id={id} required value={f.nome} onChange={set('nome')} />}</Field>

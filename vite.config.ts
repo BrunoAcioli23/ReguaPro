@@ -34,7 +34,6 @@ export default defineConfig(({ mode }) => {
               { find: /^firebase\/app$/, replacement: src('demo/app.ts') },
               { find: /^firebase\/auth$/, replacement: src('demo/auth.ts') },
               { find: /^firebase\/firestore$/, replacement: src('demo/firestore.ts') },
-              { find: /^firebase\/storage$/, replacement: src('demo/storage.ts') },
             ]
           : []),
         { find: /^@\//, replacement: src('') },

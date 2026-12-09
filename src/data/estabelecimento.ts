@@ -1,6 +1,5 @@
 import { serverTimestamp, setDoc, updateDoc, writeBatch, doc } from 'firebase/firestore'
-import { getDownloadURL, ref, uploadBytes } from 'firebase/storage'
-import { db, storage } from '@/lib/firebase'
+import { db } from '@/lib/firebase'
 import { normalize } from '@/lib/format'
 import { horariosPadrao } from '@/lib/time'
 import type { Estabelecimento, PlanoId } from '@/lib/types'
@@ -42,12 +41,50 @@ export async function atualizarEstabelecimento(uid: string, patch: Partial<Omit<
   await updateDoc(shopRef(uid), data)
 }
 
+/**
+ * O logo fica no próprio documento da barbearia, como imagem pequena (256 px, uns 10 a 40 KB).
+ * Assim o projeto não precisa do Firebase Storage, que exige o plano pago em projetos novos.
+ */
 export async function enviarLogo(uid: string, file: File) {
   if (!file.type.startsWith('image/')) throw new Error('Escolha um arquivo de imagem (JPG ou PNG).')
-  if (file.size > 2 * 1024 * 1024) throw new Error('A imagem passa de 2 MB. Use uma menor.')
-  const r = ref(storage, `logos/${uid}/logo`)
-  await uploadBytes(r, file, { contentType: file.type, cacheControl: 'public,max-age=3600' })
-  const url = await getDownloadURL(r)
-  await updateDoc(shopRef(uid), { logoUrl: url })
+  if (file.size > 15 * 1024 * 1024) throw new Error('A imagem passa de 15 MB. Use uma menor.')
+  const logo = await reduzirLogo(file)
+  await updateDoc(shopRef(uid), { logoUrl: logo })
+  return logo
+}
+
+const LADO = 256
+const MAX_CHARS = 150_000 // as regras do Firestore recusam acima de 200 mil
+
+/** Encaixa a imagem num quadrado de 256 px sem cortar (sobra margem transparente) e devolve um data URL. */
+async function reduzirLogo(file: File) {
+  let img: ImageBitmap
+  try {
+    img = await createImageBitmap(file)
+  } catch {
+    throw new Error('Não foi possível abrir essa imagem. Tente um JPG ou PNG.')
+  }
+  const escala = Math.min(LADO / img.width, LADO / img.height, 1)
+  const w = Math.round(img.width * escala)
+  const h = Math.round(img.height * escala)
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = Math.max(w, h)
+  const ctx = canvas.getContext('2d')!
+  ctx.imageSmoothingQuality = 'high'
+  const desenhar = () => ctx.drawImage(img, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h)
+  desenhar()
+
+  // WebP mantém a transparência e é pequeno. Navegadores sem WebP devolvem PNG.
+  let url = canvas.toDataURL('image/webp', 0.85)
+  if (url.length > MAX_CHARS || !url.startsWith('data:image/webp')) url = canvas.toDataURL('image/png')
+  if (url.length > MAX_CHARS) {
+    // Último recurso: JPEG com o fundo escuro do app no lugar da transparência.
+    ctx.fillStyle = '#1c1c1f'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    desenhar()
+    url = canvas.toDataURL('image/jpeg', 0.8)
+  }
+  img.close()
+  if (url.length > MAX_CHARS) throw new Error('Não foi possível reduzir essa imagem. Tente outra.')
   return url
 }
