@@ -72,7 +72,7 @@ export function seed() {
   const horarios = horariosPadrao()
 
   const shop = loja('Barbearia Fio de Navalha', {
-    proprietario: 'Guh Santos',
+    proprietario: 'Diego Santos',
     telefone: '(11) 98888-7777',
     endereco: 'Rua das Palmeiras, 230',
     cidade: 'São Paulo',

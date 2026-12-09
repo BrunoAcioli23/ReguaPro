@@ -77,6 +77,12 @@ conferem com o do documento privado. Chamar, registrar e tirar da fila são feit
 2. **Site**: o workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) publica no GitHub Pages a cada push na `main`
    (*Settings → Pages* com origem **GitHub Actions** e o domínio em *Custom domain*).
 
+## Cadastro de barbearias
+
+Fechado por enquanto: o site manda quem quer usar para o WhatsApp, e as regras do Firestore recusam criar
+`estabelecimentos/{uid}`. A conta é criada pelo administrador. Para reabrir, mude `CADASTRO_ABERTO` em
+[`src/lib/config.ts`](src/lib/config.ts) e volte a regra de criação comentada em `firestore.rules`.
+
 ## Ainda não existe
 
 - Cobrança dos planos (hoje o plano é escolhido livremente).

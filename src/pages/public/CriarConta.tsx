@@ -3,11 +3,12 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { createUserWithEmailAndPassword, signOut, updateProfile } from 'firebase/auth'
 import { Check } from 'lucide-react'
 import { PublicHeader } from '@/components/app/PublicHeader'
-import { Button, Field, FullPageSpinner, Input } from '@/components/ui'
+import { Button, buttonClass, Field, FullPageSpinner, Input } from '@/components/ui'
 import { criarEstabelecimento } from '@/data/estabelecimento'
 import { useAuth } from '@/hooks/auth'
 import { auth } from '@/lib/firebase'
 import { authErro } from '@/lib/authErrors'
+import { CADASTRO_ABERTO, contatoLink } from '@/lib/config'
 import { cn } from '@/lib/cn'
 import { money } from '@/lib/format'
 import { PLANOS } from '@/lib/plans'
@@ -29,6 +30,7 @@ export default function CriarConta() {
 
   if (loading && !enviando) return <FullPageSpinner />
   if (user && shop && !enviando) return <Navigate to="/painel" replace />
+  if (!CADASTRO_ABERTO) return <CadastroFechado logado={!!user} />
   // Conta criada mas sem barbearia (cadastro interrompido): só falta a barbearia.
   const soBarbearia = !!user && !shop
 
@@ -108,6 +110,40 @@ export default function CriarConta() {
           <PlanoPicker plano={plano} onChange={setPlano} />
           <p className="mt-3 text-xs text-faint">Dá para trocar depois, em Configurações.</p>
         </aside>
+      </main>
+    </div>
+  )
+}
+
+function CadastroFechado({ logado }: { logado: boolean }) {
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <PublicHeader minimal />
+      <main className="mx-auto w-full max-w-md flex-1 px-5 pb-16 pt-[10vh] sm:px-8">
+        <h1 className="display text-3xl sm:text-4xl">Cadastros fechados por enquanto</h1>
+        <p className="mt-3 text-muted">Estamos começando com poucas barbearias. Quer usar o RéguaPro na sua? Chama a gente no WhatsApp.</p>
+        <a
+          href={contatoLink('Olá! Quero usar o RéguaPro na minha barbearia.')}
+          target="_blank"
+          rel="noreferrer"
+          className={buttonClass('primary', 'lg', 'mt-8')}
+        >
+          Falar no WhatsApp
+        </a>
+        <p className="mt-8 text-sm text-muted">
+          {logado ? (
+            <button onClick={() => signOut(auth)} className="font-semibold text-primary-fg hover:underline">
+              Sair desta conta
+            </button>
+          ) : (
+            <>
+              Já tem conta?{' '}
+              <Link to="/entrar" className="font-semibold text-primary-fg hover:underline">
+                Entrar
+              </Link>
+            </>
+          )}
+        </p>
       </main>
     </div>
   )

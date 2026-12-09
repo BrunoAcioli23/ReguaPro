@@ -1,52 +1,58 @@
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { Check } from 'lucide-react'
-import { DayRuler, type RulerItem } from '@/components/app/DayRuler'
 import { PublicHeader } from '@/components/app/PublicHeader'
-import { ButtonLink } from '@/components/ui'
+import { ButtonLink, buttonClass } from '@/components/ui'
 import { Mark } from '@/components/ui/Logo'
 import { cn } from '@/lib/cn'
+import { CADASTRO_ABERTO, contatoLink } from '@/lib/config'
 import { money } from '@/lib/format'
 import { PLANOS } from '@/lib/plans'
-import { toMin } from '@/lib/time'
+import type { PlanoId } from '@/lib/types'
 
-// Agenda de exemplo para o hero. Nomes fictícios.
-const DEMO: RulerItem[] = [
-  { id: '1', inicioMin: toMin('09:00'), duracaoMin: 30, titulo: 'Rafael', detalhe: 'Degradê', status: 'concluido' },
-  { id: '2', inicioMin: toMin('09:30'), duracaoMin: 60, titulo: 'Diego', detalhe: 'Corte e barba', status: 'concluido' },
-  { id: '3', inicioMin: toMin('11:00'), duracaoMin: 30, titulo: 'Thiago', detalhe: 'Corte', status: 'confirmado' },
-  { id: '4', inicioMin: toMin('13:00'), duracaoMin: 30, titulo: 'Marcos', detalhe: 'Barba', status: 'confirmado' },
-  {
-    id: '5',
-    inicioMin: toMin('13:30'),
-    duracaoMin: 30,
-    titulo: 'Lucas',
-    detalhe: 'Pezinho',
-    status: 'pendente',
-    aside: <span className="mt-0.5 shrink-0 text-xs font-semibold text-info-fg">Novo pedido</span>,
-  },
-]
+// Telas reais do app, capturadas do modo demonstração (public/landing).
+const tela = (nome: string) => `/landing/${nome}.webp`
+
+function Celular({ src, alt, className, prioridade }: { src: string; alt: string; className?: string; prioridade?: boolean }) {
+  return (
+    <div className={cn('relative shrink-0 rounded-[2.2rem] bg-[#26262b] p-[6px] shadow-[0_40px_80px_-28px_rgb(0_0_0/0.95)] ring-1 ring-white/10', className)}>
+      <img
+        src={src}
+        alt={alt}
+        width={780}
+        height={1688}
+        loading={prioridade ? 'eager' : 'lazy'}
+        decoding="async"
+        className="block aspect-[390/844] w-full rounded-[1.8rem] bg-bg object-cover object-top"
+      />
+    </div>
+  )
+}
+
+function Recurso({ titulo, texto, plano, children, invertido }: { titulo: string; texto: string; plano: string; children: ReactNode; invertido?: boolean }) {
+  return (
+    <section className="border-t border-line">
+      <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-12 px-5 py-20 sm:px-8 lg:grid-cols-2 lg:gap-16 lg:py-28">
+        <div className={cn(invertido && 'lg:order-2')}>
+          <h2 className="display text-[clamp(2rem,4vw,3rem)]">{titulo}</h2>
+          <p className="mt-4 max-w-[30rem] text-lg text-muted">{texto}</p>
+          <p className="mt-5 text-sm text-faint">{plano}</p>
+        </div>
+        <div className="flex items-start justify-center gap-4 sm:gap-6">{children}</div>
+      </div>
+    </section>
+  )
+}
+
+const RESUMO: Record<PlanoId, string> = {
+  inicial: 'Atendimentos, clientes, caixa e fila online.',
+  platinum: 'Tudo do Inicial e agendamento online.',
+  empresarial: 'Para equipes. Agenda por barbeiro em breve.',
+}
 
 const FAQ = [
-  {
-    q: 'Meu cliente precisa baixar aplicativo?',
-    a: 'Não. Ele abre o link da sua barbearia no navegador do celular, escolhe serviço, dia e horário, e coloca nome e WhatsApp. Sem senha, sem cadastro.',
-  },
-  {
-    q: 'E se dois clientes tentarem o mesmo horário?',
-    a: 'Só o primeiro consegue. O segundo vê na hora que o horário foi pego e escolhe outro. Serviços mais longos ocupam os horários seguidos que precisam.',
-  },
-  {
-    q: 'Atendo por ordem de chegada. Serve para mim?',
-    a: 'Serve. Abra a fila online e deixe o QR code no balcão. O cliente entra na fila pelo celular, vê quantas pessoas tem na frente e é avisado quando chegar a vez. Dá para usar junto com a agenda ou só a fila.',
-  },
-  {
-    q: 'Funciona no celular?',
-    a: 'Foi feito primeiro para o celular. Registrar um atendimento entre um corte e outro leva poucos toques. No computador, você ganha a visão completa do mês.',
-  },
-  {
-    q: 'Posso trocar de plano?',
-    a: 'Quando quiser, em Configurações. Ao voltar para o Inicial, sua página de agendamento sai do ar, mas nenhum atendimento ou cliente é apagado.',
-  },
+  { q: 'O cliente precisa baixar aplicativo?', a: 'Não. Ele abre o link ou o QR code no navegador do celular. Sem senha, sem cadastro.' },
+  { q: 'Dois clientes podem pegar o mesmo horário?', a: 'Não. O segundo vê na hora que o horário foi pego e escolhe outro.' },
+  { q: 'Posso trocar de plano?', a: 'Quando quiser, nas configurações. Nenhum atendimento ou cliente é apagado.' },
 ]
 
 export default function Landing() {
@@ -54,162 +60,122 @@ export default function Landing() {
     <div className="min-h-dvh overflow-x-clip">
       <PublicHeader />
 
-      {/* Hero */}
-      <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-10 sm:px-8 lg:grid-cols-[1.15fr_1fr] lg:gap-16 lg:pt-20">
+      {/* Abertura */}
+      <section className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-14 px-5 pb-20 pt-8 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:pb-28 lg:pt-14">
         <div>
-          <h1 className="display text-[clamp(2.8rem,8vw,5.6rem)]">
-            Sua barbearia
-            <br />
-            na régua.
-          </h1>
-          <span className="listras mt-6 block h-2 w-48 origin-left animate-draw rounded-full" aria-hidden />
-          <p className="mt-6 max-w-[34rem] text-lg text-muted">
-            Registre cada atendimento em segundos, deixe o cliente marcar horário pelo celular e feche o dia sabendo exatamente quanto entrou.
-          </p>
+          <h1 className="display max-w-[12ch] text-[clamp(2.6rem,5.6vw,4.5rem)]">Agenda, fila e caixa da sua barbearia.</h1>
+          <p className="mt-6 max-w-[30rem] text-lg text-muted">O cliente marca horário ou entra na fila pelo celular. Você vê quanto entrou no dia.</p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <ButtonLink to="/criar-conta" size="lg">
-              Criar conta da barbearia
-            </ButtonLink>
-            <ButtonLink to="/agendar" size="lg" variant="ghost">
-              Quero marcar um corte
-            </ButtonLink>
-          </div>
-        </div>
-
-        <figure className="relative">
-          <div className="rounded-lg border border-line bg-surface">
-            <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
-              <p className="font-semibold">Sábado</p>
-              <p className="text-sm text-muted">5 marcados</p>
-            </div>
-            <div className="px-3 py-4">
-              <DayRuler
-                inicioMin={toMin('09:00')}
-                fimMin={toMin('14:30')}
-                items={DEMO}
-                pausa={{ inicioMin: toMin('12:00'), fimMin: toMin('13:00') }}
-                agoraMin={toMin('11:20')}
-                escala={1.15}
-                animar
-              />
-            </div>
-            <div className="flex items-baseline justify-between border-t border-line px-5 py-3.5">
-              <p className="text-sm text-muted">Entrou até agora</p>
-              <p className="num text-lg font-bold">{money(130)}</p>
-            </div>
-          </div>
-          <figcaption className="mt-3 text-center text-xs text-faint">A agenda do dia no RéguaPro. Cada marca é um quarto de hora.</figcaption>
-        </figure>
-      </section>
-
-      {/* O que muda */}
-      <section className="border-y border-line bg-surface/50">
-        <div className="mx-auto grid max-w-6xl md:grid-cols-3">
-          {[
-            {
-              t: 'Registrar leva três toques',
-              d: 'Cliente, serviço, pronto. O nome aparece enquanto você digita e o valor soma sozinho, com espaço para desconto e o que ele consumiu.',
-            },
-            {
-              t: 'O cliente marca sozinho',
-              d: 'Sua barbearia ganha um link para a bio do Instagram. O cliente escolhe o horário livre e você só confirma, sem troca de mensagem.',
-            },
-            {
-              t: 'O caixa fecha sem conta',
-              d: 'Faturamento do dia, da semana e do mês, ticket médio e os serviços que mais saem. Cada cliente com histórico de visitas.',
-            },
-          ].map((x) => (
-            <div key={x.t} className="border-line px-5 py-10 sm:px-8 md:border-l md:first:border-l-0">
-              <h2 className="text-lg font-bold">
-                {x.t}
-              </h2>
-              <p className="mt-2 text-muted">{x.d}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Link de agendamento */}
-      <section className="mx-auto max-w-6xl px-5 py-20 sm:px-8">
-        <div className="max-w-2xl">
-          <h2 className="display text-3xl sm:text-4xl">Um link. A agenda inteira.</h2>
-          <p className="mt-4 text-muted">
-            Coloque na bio, mande no grupo, cole no WhatsApp. Quem abre vê só os horários livres de verdade, respeitando seu expediente, sua pausa do almoço e a duração de cada serviço.
-          </p>
-        </div>
-        <div className="mt-8 flex max-w-2xl items-center gap-3 rounded-md border border-line-strong bg-bg px-4 py-3">
-          <span className="size-2.5 rounded-full bg-info-fg" aria-hidden />
-          <span className="num truncate text-sm sm:text-base">
-            <span className="text-faint">reguapro.efforedevelopment.com.br/b/</span>
-            <span className="text-ink">sua-barbearia</span>
-          </span>
-        </div>
-      </section>
-
-      {/* Planos */}
-      <section id="planos" className="mx-auto max-w-6xl px-5 pb-24 sm:px-8">
-        <h2 className="display text-3xl sm:text-4xl">Planos</h2>
-        <p className="mt-3 text-muted">Um corte por mês paga o Inicial. Troque de plano quando quiser.</p>
-        <div className="mt-10 grid overflow-hidden rounded-lg border border-line md:grid-cols-3">
-          {PLANOS.map((p) => {
-            const destaque = p.id === 'platinum'
-            return (
-              <div
-                key={p.id}
-                className={cn(
-                  'flex flex-col border-line p-6 max-md:border-t max-md:first:border-t-0 md:border-l md:first:border-l-0 sm:p-8',
-                  destaque && 'relative bg-surface',
-                )}
+            {CADASTRO_ABERTO ? (
+              <ButtonLink to="/criar-conta" size="lg">
+                Criar conta da barbearia
+              </ButtonLink>
+            ) : (
+              <a
+                href={contatoLink('Olá! Quero usar o RéguaPro na minha barbearia.')}
+                target="_blank"
+                rel="noreferrer"
+                className={buttonClass('primary', 'lg')}
               >
-                {destaque && <span className="listras absolute inset-x-0 top-0 h-1.5" aria-hidden />}
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-lg font-bold">{p.nome}</h3>
-                  {destaque && <span className="text-xs font-semibold text-primary-fg">Recomendado</span>}
-                </div>
-                <p className="mt-4">
-                  <span className="num display text-4xl">{money(p.preco)}</span>
-                  <span className="text-muted"> /mês</span>
-                </p>
-                <p className="mt-3 text-muted">{p.resumo}</p>
-                <ul className="mt-6 flex flex-1 flex-col gap-2.5 text-sm">
-                  {p.inclui.map((i) => (
-                    <li key={i} className="flex gap-2.5">
-                      <Check className="mt-0.5 size-4 shrink-0 text-primary-fg" aria-hidden /> {i}
-                    </li>
-                  ))}
-                  {p.emBreve?.map((i) => (
-                    <li key={i} className="flex gap-2.5 text-faint">
-                      <span className="mt-0.5 size-4 shrink-0" aria-hidden />
-                      {i} <span className="text-xs">(em breve)</span>
-                    </li>
-                  ))}
-                </ul>
-                <ButtonLink to={`/criar-conta?plano=${p.id}`} variant={destaque ? 'primary' : 'secondary'} className="mt-8">
-                  Começar com o {p.nome}
-                </ButtonLink>
-              </div>
-            )
-          })}
+                Quero usar na minha barbearia
+              </a>
+            )}
+            <a href="#precos" className="inline-flex h-12 items-center px-4 font-semibold text-muted hover:text-ink">
+              Ver preços
+            </a>
+          </div>
+        </div>
+
+        {/* Dois celulares: o painel do barbeiro e o celular do cliente sendo chamado */}
+        <div className="relative mx-auto flex w-full max-w-[30rem] items-start justify-center pb-10 lg:max-w-none">
+          <Celular src={tela('hoje')} alt="Painel do RéguaPro no celular: faturamento do mês, atendimentos e ticket médio" className="relative z-10 w-[47%] max-w-[16rem]" prioridade />
+          <Celular
+            src={tela('sua-vez')}
+            alt="Celular do cliente com a tela vermelha: É a sua vez!"
+            className="relative -ml-[6%] mt-16 w-[42%] max-w-[14.5rem] rotate-[4deg]"
+            prioridade
+          />
         </div>
       </section>
 
-      {/* FAQ */}
+      <Recurso titulo="Fila pelo QR code" texto="O cliente entra na fila pela câmera do celular e acompanha a posição. Quando você chama, o celular dele vibra." plano="Em todos os planos.">
+        <Celular src={tela('fila-painel')} alt="Tela da fila no painel: quem foi chamado e quem está aguardando" className="w-[46%] max-w-[15rem]" />
+        <Celular src={tela('fila-cliente')} alt="Tela do cliente na fila: você é o 4º, 3 na sua frente" className="mt-14 w-[46%] max-w-[15rem]" />
+      </Recurso>
+
+      <Recurso titulo="Agendamento online" texto="Um link na bio do Instagram. O cliente vê os horários livres e marca. Você confirma com um toque." plano="No plano Platinum." invertido>
+        <Celular src={tela('agendar')} alt="Página de agendamento: escolha do dia e do horário" className="w-[46%] max-w-[15rem]" />
+        <Celular src={tela('agenda')} alt="Agenda do dia no painel, com os horários marcados" className="mt-14 w-[46%] max-w-[15rem]" />
+      </Recurso>
+
+      {/* Computador */}
       <section className="border-t border-line">
-        <div className="mx-auto grid max-w-6xl gap-10 px-5 py-20 sm:px-8 lg:grid-cols-[18rem_1fr]">
-          <h2 className="display text-3xl">Dúvidas</h2>
-          <div className="divide-y divide-line border-y border-line">
-            {FAQ.map((f) => (
-              <details key={f.q} className="group">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 font-semibold [&::-webkit-details-marker]:hidden">
-                  {f.q}
-                  <span className="text-xl leading-none text-faint transition-transform group-open:rotate-45" aria-hidden>
-                    +
-                  </span>
-                </summary>
-                <p className="-mt-1 max-w-[62ch] pb-5 text-muted">{f.a}</p>
-              </details>
-            ))}
+        <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8 lg:py-28">
+          <h2 className="display text-[clamp(2rem,4vw,3rem)]">No computador, o mês inteiro.</h2>
+          <p className="mt-4 max-w-[34rem] text-lg text-muted">Faturamento, ticket médio, a fila e os próximos horários numa tela só.</p>
+          <div className="mt-12 overflow-hidden rounded-lg border border-line-strong bg-surface shadow-[0_40px_90px_-30px_rgb(0_0_0/0.95)]">
+            <div className="flex items-center gap-1.5 border-b border-line px-4 py-2.5" aria-hidden>
+              <span className="size-2.5 rounded-full bg-line-strong" />
+              <span className="size-2.5 rounded-full bg-line-strong" />
+              <span className="size-2.5 rounded-full bg-line-strong" />
+              <span className="ml-3 truncate rounded-sm bg-bg px-3 py-0.5 text-xs text-faint">reguapro.efforedevelopment.com.br/painel</span>
+            </div>
+            <img
+              src={tela('desktop')}
+              alt="Painel do RéguaPro no computador: faturamento do mês, gráfico por dia, fila agora e próximos horários"
+              width={1920}
+              height={1200}
+              loading="lazy"
+              decoding="async"
+              className="block h-auto w-full"
+            />
           </div>
+        </div>
+      </section>
+
+      {/* Preços */}
+      <section id="precos" className="scroll-mt-6 border-t border-line">
+        <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8 lg:py-28">
+          <h2 className="display text-[clamp(2rem,4vw,3rem)]">Preços</h2>
+          <div className="mt-10 grid gap-px overflow-hidden rounded-lg border border-line bg-line md:grid-cols-3">
+            {PLANOS.map((p) => {
+              const destaque = p.id === 'platinum'
+              return (
+                <div key={p.id} className="relative flex flex-col bg-bg p-6 sm:p-8">
+                  {destaque && <span className="listras absolute inset-x-0 top-0 h-1" aria-hidden />}
+                  <h3 className="font-bold">{p.nome}</h3>
+                  <p className="mt-3">
+                    <span className="num display text-4xl">{money(p.preco)}</span>
+                    <span className="text-muted"> por mês</span>
+                  </p>
+                  <p className="mt-3 flex-1 text-muted">{RESUMO[p.id]}</p>
+                  {CADASTRO_ABERTO ? (
+                    <ButtonLink to={`/criar-conta?plano=${p.id}`} variant={destaque ? 'primary' : 'secondary'} className="mt-6">
+                      Começar com o {p.nome}
+                    </ButtonLink>
+                  ) : (
+                    <a
+                      href={contatoLink(`Olá! Quero usar o RéguaPro no plano ${p.nome}.`)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={buttonClass(destaque ? 'primary' : 'secondary', 'md', 'mt-6')}
+                    >
+                      Quero o {p.nome}
+                    </a>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+
+          <dl className="mt-16 grid gap-8 md:grid-cols-3">
+            {FAQ.map((f) => (
+              <div key={f.q}>
+                <dt className="font-semibold">{f.q}</dt>
+                <dd className="mt-1.5 text-muted">{f.a}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
 

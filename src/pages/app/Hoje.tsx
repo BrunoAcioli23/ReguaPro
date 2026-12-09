@@ -215,7 +215,7 @@ export default function Hoje() {
                 <span className="ml-2 text-muted">aguardando</span>
               </p>
               <p className="mt-1 text-sm text-muted">
-                {!shop.filaAberta ? 'Fila fechada para novos clientes.' : fila.chamados.length ? `${fila.chamados.length} chamado agora.` : 'Fila aberta.'}
+                {!shop.filaAberta ? 'Fila fechada para novos clientes.' : fila.chamados.length ? `${plural(fila.chamados.length, 'chamado', 'chamados')} agora.` : 'Fila aberta.'}
               </p>
             </Link>
           )}

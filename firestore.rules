@@ -85,11 +85,14 @@ service cloud.firestore {
 
     match /estabelecimentos/{uid} {
       allow read: if true;
+      // Cadastros fechados: barbearias novas são criadas pelo administrador.
+      // Para reabrir, troque `false` pela regra abaixo e mude CADASTRO_ABERTO em src/lib/config.ts.
+      //   isOwner(uid)
+      //   && request.resource.data.plano in ['inicial', 'platinum', 'empresarial']
+      //   && request.resource.data.agendamentoOnline == false
+      //   && request.resource.data.get('logoUrl', '').size() < 200000
       // O logo fica no próprio documento (imagem reduzida pelo app); o limite evita documentos enormes.
-      allow create: if isOwner(uid)
-        && request.resource.data.plano in ['inicial', 'platinum', 'empresarial']
-        && request.resource.data.agendamentoOnline == false
-        && request.resource.data.get('logoUrl', '').size() < 200000;
+      allow create: if false;
       allow update: if isOwner(uid)
         && request.resource.data.plano in ['inicial', 'platinum', 'empresarial']
         && request.resource.data.get('logoUrl', '').size() < 200000;
