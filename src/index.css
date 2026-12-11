@@ -102,10 +102,29 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Landing: blocos que sobem ao entrar na tela e a faixa que corre. */
+.surge {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 700ms cubic-bezier(0.2, 0.8, 0.2, 1), transform 700ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.surge.surge-visto {
+  opacity: 1;
+  transform: none;
+}
+.faixa {
+  animation: faixa 38s linear infinite;
+}
+@keyframes faixa {
+  to { transform: translateX(-50%); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 1ms !important;
     animation-delay: 0ms !important;
     transition-duration: 1ms !important;
   }
+  .surge { opacity: 1; transform: none; }
+  .faixa { animation: none; }
 }
