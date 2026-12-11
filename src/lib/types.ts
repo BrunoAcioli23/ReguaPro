@@ -2,6 +2,29 @@ import type { Timestamp } from 'firebase/firestore'
 
 export type PlanoId = 'inicial' | 'platinum' | 'empresarial'
 
+/**
+ * teste: dentro dos dias grátis · ativa: pagamento em dia · atrasada: a cobrança venceu e não foi paga
+ * cancelada: a barbearia cancelou · bloqueada: o administrador bloqueou.
+ * O que libera o painel é `venceEm` no futuro e não estar bloqueada; o status é para mostrar.
+ */
+export type StatusAssinatura = 'teste' | 'ativa' | 'atrasada' | 'cancelada' | 'bloqueada'
+
+/** assinaturas/{uid}: só o administrador e o servidor de pagamentos gravam (a barbearia só cria o teste). */
+export interface Assinatura {
+  id: string
+  plano: PlanoId
+  status: StatusAssinatura
+  venceEm: Timestamp
+  criadoEm?: Timestamp
+  atualizadoEm?: Timestamp
+  /** plano escolhido na tela de assinar, até o pagamento confirmar */
+  planoSolicitado?: PlanoId
+  asaasCustomerId?: string
+  asaasSubscriptionId?: string
+  /** link da cobrança em aberto no Asaas */
+  linkPagamento?: string
+}
+
 /** 0 = domingo … 6 = sábado, como Date.getDay() */
 export type DiaSemana = 0 | 1 | 2 | 3 | 4 | 5 | 6
 

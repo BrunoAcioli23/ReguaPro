@@ -1,0 +1,14 @@
+{
+  "name": "reguapro-pagamentos",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Servidor de pagamentos do RéguaPro (Asaas). Roda na VPS.",
+  "type": "module",
+  "engines": { "node": ">=20.6" },
+  "scripts": {
+    "start": "node --env-file=.env index.mjs"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  }
+}

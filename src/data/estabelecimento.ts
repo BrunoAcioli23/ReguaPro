@@ -1,9 +1,10 @@
-import { serverTimestamp, setDoc, updateDoc, writeBatch, doc } from 'firebase/firestore'
+import { serverTimestamp, Timestamp, updateDoc, writeBatch, doc } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
+import { DIAS_TESTE } from '@/lib/config'
 import { normalize } from '@/lib/format'
 import { horariosPadrao } from '@/lib/time'
 import type { Estabelecimento, PlanoId } from '@/lib/types'
-import { shopRef, sub } from './refs'
+import { assinaturaRef, shopRef, sub } from './refs'
 
 const SERVICOS_INICIAIS = [
   { nome: 'Corte', preco: 40, duracaoMin: 30 },
@@ -12,8 +13,20 @@ const SERVICOS_INICIAIS = [
   { nome: 'Pezinho', preco: 15, duracaoMin: 15 },
 ]
 
+/**
+ * Barbearia nova: perfil, assinatura de teste e serviços iniciais numa gravação só.
+ * As regras exigem e-mail confirmado e conferem que o teste não passa de DIAS_TESTE dias.
+ */
 export async function criarEstabelecimento(uid: string, dados: { nome: string; proprietario: string; plano: PlanoId }) {
-  await setDoc(shopRef(uid), {
+  const batch = writeBatch(db)
+  batch.set(assinaturaRef(uid), {
+    plano: dados.plano,
+    status: 'teste',
+    // Uma hora a menos: o relógio do celular pode estar adiantado e as regras recusam passar de 7 dias.
+    venceEm: Timestamp.fromMillis(Date.now() + DIAS_TESTE * 86_400_000 - 3_600_000),
+    criadoEm: serverTimestamp(),
+  })
+  batch.set(shopRef(uid), {
     nome: dados.nome.trim(),
     nomeBusca: normalize(dados.nome),
     proprietario: dados.proprietario.trim(),
@@ -29,15 +42,16 @@ export async function criarEstabelecimento(uid: string, dados: { nome: string; p
     horarios: horariosPadrao(),
     criadoEm: serverTimestamp(),
   })
-  const batch = writeBatch(db)
   for (const s of SERVICOS_INICIAIS) batch.set(doc(sub(uid, 'servicos')), s)
   await batch.commit()
 }
 
-export async function atualizarEstabelecimento(uid: string, patch: Partial<Omit<Estabelecimento, 'id'>>) {
+/** O que a barbearia pode mudar no próprio perfil. Plano e datas ficam com o administrador e o servidor. */
+export type PerfilEditavel = Partial<Omit<Estabelecimento, 'id' | 'plano' | 'criadoEm' | 'nomeBusca'>>
+
+export async function atualizarEstabelecimento(uid: string, patch: PerfilEditavel) {
   const data: Record<string, unknown> = { ...patch }
   if (patch.nome !== undefined) data.nomeBusca = normalize(patch.nome)
-  if (patch.plano === 'inicial') data.agendamentoOnline = false
   await updateDoc(shopRef(uid), data)
 }
 

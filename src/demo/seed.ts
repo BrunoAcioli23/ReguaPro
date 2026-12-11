@@ -81,6 +81,7 @@ export function seed() {
     tempoMedioMin: 30,
   })
   out.set(base, shop)
+  out.set(`assinaturas/${U}`, { plano: 'platinum', status: 'ativa', venceEm: Timestamp.fromDate(addDays(new Date(), 18)), criadoEm: Timestamp.fromDate(addDays(new Date(), -200)) })
 
   for (const { id, peso: _p, ...s } of SERVICOS) out.set(`${base}/servicos/${id}`, s)
   for (const { id, ...p } of PRODUTOS) out.set(`${base}/produtos/${id}`, p)

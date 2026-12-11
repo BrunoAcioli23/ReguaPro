@@ -1,13 +1,14 @@
 import { createContext, useCallback, useContext, useState } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { signOut } from 'firebase/auth'
 import { CalendarClock, Gauge, ListOrdered, LogOut, Menu, Plus, Receipt, Scissors, Settings, Users, X } from 'lucide-react'
 import { AtendimentoDialog, type Prefill } from '@/components/app/AtendimentoDialog'
-import { Avatar, Button } from '@/components/ui'
+import { Avatar, Button, ButtonLink } from '@/components/ui'
 import { Logo } from '@/components/ui/Logo'
-import { useShop } from '@/hooks/auth'
+import { useAssinatura, useShop } from '@/hooks/auth'
 import { auth } from '@/lib/firebase'
 import { cn } from '@/lib/cn'
+import { plural } from '@/lib/format'
 import { planoNome } from '@/lib/plans'
 import type { Atendimento } from '@/lib/types'
 
@@ -88,6 +89,7 @@ export default function AppLayout() {
         </header>
 
         <main className="mx-auto w-full max-w-[72rem] px-4 pb-32 pt-6 sm:px-6 lg:px-10 lg:pb-16 lg:pt-10">
+          <AvisoAssinatura />
           <Outlet />
         </main>
 
@@ -152,5 +154,38 @@ export default function AppLayout() {
         onClose={() => setDialog((d) => ({ ...d, open: false }))}
       />
     </AtendimentoCtx.Provider>
+  )
+}
+
+/** Faixa no topo do painel: dias de teste que faltam, ou painel só para consulta. */
+function AvisoAssinatura() {
+  const { assinatura, liberado, diasRestantes } = useAssinatura()
+  const { pathname } = useLocation()
+  if (!assinatura || pathname.startsWith('/painel/assinar')) return null
+  if (liberado && (assinatura.status !== 'teste' || (diasRestantes ?? 99) > 7)) return null
+
+  const texto = liberado
+    ? `Teste grátis: ${plural(diasRestantes ?? 0, 'dia restante', 'dias restantes')}. Assine para não perder o acesso.`
+    : assinatura.status === 'bloqueada'
+      ? 'Conta bloqueada. Seus dados estão guardados, mas o painel está só para consulta.'
+      : assinatura.status === 'teste'
+        ? 'Seu teste grátis acabou. Seus dados estão guardados, mas o painel está só para consulta até você assinar.'
+        : 'Assinatura vencida. O painel está só para consulta até o pagamento.'
+
+  return (
+    <div
+      role="status"
+      className={cn(
+        'mb-6 flex flex-wrap items-center justify-between gap-3 rounded-md border px-4 py-3 text-sm',
+        liberado ? 'border-info/40 bg-info-soft' : 'border-primary/50 bg-primary-soft',
+      )}
+    >
+      <p>{texto}</p>
+      {assinatura.status !== 'bloqueada' && (
+        <ButtonLink to="/painel/assinar" size="sm" variant={liberado ? 'secondary' : 'primary'}>
+          Assinar agora
+        </ButtonLink>
+      )}
+    </div>
   )
 }
