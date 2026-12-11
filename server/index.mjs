@@ -139,6 +139,7 @@ async function assinar(req) {
   const shop = shopSnap.data()
   const a = assSnap.exists ? assSnap.data() : null
   if (a?.status === 'bloqueada') throw new Erro(403, 'Conta bloqueada. Fale com a gente pelo WhatsApp.')
+  if (a?.status === 'cortesia') throw new Erro(400, 'Sua conta é cortesia: não há o que pagar.')
   const p = PLANOS[plano]
 
   // Cliente no Asaas (um por barbearia)

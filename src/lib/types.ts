@@ -4,10 +4,10 @@ export type PlanoId = 'inicial' | 'platinum' | 'empresarial'
 
 /**
  * teste: dentro dos dias grátis · ativa: pagamento em dia · atrasada: a cobrança venceu e não foi paga
- * cancelada: a barbearia cancelou · bloqueada: o administrador bloqueou.
+ * cancelada: a barbearia cancelou · bloqueada: o administrador bloqueou · cortesia: grátis, sem vencimento.
  * O que libera o painel é `venceEm` no futuro e não estar bloqueada; o status é para mostrar.
  */
-export type StatusAssinatura = 'teste' | 'ativa' | 'atrasada' | 'cancelada' | 'bloqueada'
+export type StatusAssinatura = 'teste' | 'ativa' | 'atrasada' | 'cancelada' | 'bloqueada' | 'cortesia'
 
 /** assinaturas/{uid}: só o administrador e o servidor de pagamentos gravam (a barbearia só cria o teste). */
 export interface Assinatura {
