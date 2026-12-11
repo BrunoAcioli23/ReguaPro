@@ -1,14 +1,14 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Check, ExternalLink, ImageUp } from 'lucide-react'
 import { toast } from 'sonner'
-import { Avatar, Button, Field, Input, PageHeader, Select } from '@/components/ui'
+import { Avatar, Button, ButtonLink, buttonClass, Field, Input, PageHeader, Select } from '@/components/ui'
 import { atualizarEstabelecimento, enviarLogo } from '@/data/estabelecimento'
-import { useAuth, useShop } from '@/hooks/auth'
+import { useAssinatura, useAuth, useShop } from '@/hooks/auth'
 import { cn } from '@/lib/cn'
-import { money, phoneMask } from '@/lib/format'
-import { PLANOS, temAgenda } from '@/lib/plans'
+import { money, phoneMask, plural } from '@/lib/format'
+import { planoNome, PLANOS, temAgenda } from '@/lib/plans'
 import { DIAS, DIAS_LONGOS, toMin } from '@/lib/time'
-import type { DiaSemana, HorarioDia, PlanoId } from '@/lib/types'
+import type { DiaSemana, HorarioDia } from '@/lib/types'
 
 function Secao({ titulo, descricao, children }: { titulo: string; descricao?: ReactNode; children: ReactNode }) {
   return (
@@ -234,25 +234,32 @@ function Agendamento() {
 
 function Plano() {
   const shop = useShop()
-  const [mudando, setMudando] = useState<PlanoId | null>(null)
+  const { assinatura, liberado, diasRestantes, legado } = useAssinatura()
+  const vence = assinatura?.venceEm?.toDate()
 
-  async function escolher(id: PlanoId) {
-    setMudando(id)
-    try {
-      await atualizarEstabelecimento(shop.id, { plano: id })
-      toast.success(`Plano alterado para ${PLANOS.find((p) => p.id === id)?.nome}`)
-    } catch {
-      toast.error('Não foi possível mudar o plano.')
-    } finally {
-      setMudando(null)
-    }
-  }
+  const resumo = legado
+    ? `Plano ${planoNome(shop.plano)}.`
+    : assinatura?.status === 'teste'
+      ? liberado
+        ? `Teste grátis do plano ${planoNome(assinatura.plano)}: ${plural(diasRestantes ?? 0, 'dia restante', 'dias restantes')}.`
+        : 'Seu teste grátis acabou. O painel está só para consulta até você assinar.'
+      : assinatura?.status === 'bloqueada'
+        ? 'Conta bloqueada. Fale com a gente pelo WhatsApp.'
+        : liberado
+          ? `Plano ${planoNome(assinatura!.plano)}, pago até ${vence?.toLocaleDateString('pt-BR')}.`
+          : 'Assinatura vencida. O painel está só para consulta até o pagamento.'
 
   return (
-    <Secao titulo="Plano" descricao="Mude quando quiser. Ao voltar para o Inicial, a página de agendamento sai do ar.">
-      <div className="grid gap-3 md:grid-cols-3">
+    <Secao titulo="Plano e pagamento" descricao="Pague por Pix, boleto ou cartão. A cobrança se repete todo mês.">
+      <p className={cn('text-sm', liberado ? 'text-ink' : 'text-danger')}>{resumo}</p>
+      {assinatura?.linkPagamento && assinatura.status !== 'ativa' && (
+        <a href={assinatura.linkPagamento} target="_blank" rel="noreferrer" className={buttonClass('primary', 'md', 'mt-4')}>
+          <ExternalLink className="size-4" /> Pagar cobrança em aberto
+        </a>
+      )}
+      <div className="mt-5 grid gap-3 md:grid-cols-3">
         {PLANOS.map((p) => {
-          const atual = p.id === shop.plano
+          const atual = p.id === (assinatura?.plano ?? shop.plano)
           return (
             <div key={p.id} className={cn('flex flex-col rounded-md border p-4', atual ? 'border-primary bg-primary-soft' : 'border-line')}>
               <p className="font-semibold">{p.nome}</p>
@@ -261,14 +268,14 @@ function Plano() {
                 <span className="text-sm font-normal text-muted"> /mês</span>
               </p>
               <p className="mt-2 flex-1 text-sm text-muted">{p.resumo}</p>
-              {atual ? (
+              {atual && assinatura?.status === 'ativa' ? (
                 <p className="mt-4 inline-flex h-8 items-center gap-1.5 text-sm font-semibold text-primary-fg">
                   <Check className="size-4" /> Seu plano
                 </p>
               ) : (
-                <Button variant="secondary" size="sm" className="mt-4" loading={mudando === p.id} onClick={() => escolher(p.id)}>
-                  Mudar para {p.nome}
-                </Button>
+                <ButtonLink to={`/painel/assinar?plano=${p.id}`} variant={atual ? 'primary' : 'secondary'} size="sm" className="mt-4">
+                  {assinatura?.status === 'ativa' ? `Mudar para ${p.nome}` : `Assinar ${p.nome}`}
+                </ButtonLink>
               )}
             </div>
           )

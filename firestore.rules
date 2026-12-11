@@ -8,12 +8,77 @@ rules_version = '2';
 //   próprio horário e ele só pode ser criado uma vez: dois clientes nunca ficam com o mesmo horário.
 // - Fila: o cliente entra sem login criando "fila" (privado: nome, telefone, token) e "filaPublica"
 //   (só status e hora) com o mesmo id. Para sair, ele manda o token, que as regras conferem no privado.
+// - Assinatura (assinaturas/{uid}): só o administrador e o servidor de pagamentos gravam. A barbearia só
+//   cria o próprio teste grátis, junto com o perfil. Vencida ou bloqueada, a barbearia continua lendo tudo,
+//   mas não grava nada, e a fila e a agenda on-line param de aceitar clientes.
+//   Barbearias de antes das assinaturas (sem documento) continuam liberadas até o administrador criar uma.
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function isOwner(uid) {
       return request.auth != null && request.auth.uid == uid;
+    }
+
+    // Mesmo e-mail de ADMIN_EMAIL em src/lib/config.ts.
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'brunoeffore@outlook.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function emailConfirmado() {
+      return request.auth.token.email_verified == true;
+    }
+
+    function assinaturaPath(uid) {
+      return /databases/$(database)/documents/assinaturas/$(uid);
+    }
+
+    // Igual a situacao() em src/hooks/auth.tsx.
+    function liberado(uid) {
+      return !exists(assinaturaPath(uid))
+        || (get(assinaturaPath(uid)).data.status != 'bloqueada' && get(assinaturaPath(uid)).data.venceEm > request.time);
+    }
+
+    function podeEditar(uid) {
+      return isOwner(uid) && liberado(uid);
+    }
+
+    function planoValido(p) {
+      return p in ['inicial', 'platinum', 'empresarial'];
+    }
+
+    // Teste grátis criado pela própria barbearia: 7 dias (DIAS_TESTE), com uma hora de folga para o relógio do celular.
+    function validTeste() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['plano', 'status', 'venceEm', 'criadoEm'])
+        && planoValido(d.plano)
+        && d.status == 'teste'
+        && d.criadoEm == request.time
+        && d.venceEm is timestamp
+        && d.venceEm > request.time
+        && d.venceEm <= request.time + duration.value(169, 'h');
+    }
+
+    function validPerfilNovo(uid) {
+      let d = request.resource.data;
+      let a = getAfter(assinaturaPath(uid)).data;
+      return planoValido(d.plano)
+        && a.status == 'teste'
+        && a.plano == d.plano
+        && d.agendamentoOnline == false
+        && d.get('logoUrl', '').size() < 200000;
+    }
+
+    // O que a barbearia muda no próprio perfil. Plano e datas ficam com o administrador e o servidor.
+    function validPerfilEditado() {
+      let d = request.resource.data;
+      return d.diff(resource.data).affectedKeys().hasOnly([
+          'nome', 'nomeBusca', 'proprietario', 'telefone', 'endereco', 'cidade', 'logoUrl',
+          'agendamentoOnline', 'intervaloMin', 'filaAberta', 'tempoMedioMin', 'horarios'])
+        && d.get('logoUrl', '').size() < 200000
+        && (d.get('agendamentoOnline', false) == false || resource.data.plano != 'inicial');
     }
 
     function shopPath(uid) {
@@ -34,6 +99,7 @@ service cloud.firestore {
         && d.inicio is timestamp && d.inicio > request.time
         && d.criadoEm == request.time
         && get(shopPath(uid)).data.agendamentoOnline == true
+        && liberado(uid)
         && exists(servico)
         && d.preco == get(servico).data.preco
         && existsAfter(ocupado)
@@ -62,6 +128,7 @@ service cloud.firestore {
         && d.status == 'aguardando'
         && d.entrouEm == request.time
         && get(shopPath(uid)).data.get('filaAberta', false) == true
+        && liberado(uid)
         && existsAfter(filaPrivadaPath(uid, id));
     }
 
@@ -83,59 +150,62 @@ service cloud.firestore {
         && request.resource.data.token == get(filaPrivadaPath(uid, id)).data.token;
     }
 
+    match /assinaturas/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isAdmin() || (isOwner(uid) && emailConfirmado() && validTeste());
+      allow update, delete: if isAdmin();
+    }
+
     match /estabelecimentos/{uid} {
       allow read: if true;
-      // Cadastros fechados: barbearias novas são criadas pelo administrador.
-      // Para reabrir, troque `false` pela regra abaixo e mude CADASTRO_ABERTO em src/lib/config.ts.
-      //   isOwner(uid)
-      //   && request.resource.data.plano in ['inicial', 'platinum', 'empresarial']
-      //   && request.resource.data.agendamentoOnline == false
-      //   && request.resource.data.get('logoUrl', '').size() < 200000
-      // O logo fica no próprio documento (imagem reduzida pelo app); o limite evita documentos enormes.
-      allow create: if false;
-      allow update: if isOwner(uid)
-        && request.resource.data.plano in ['inicial', 'platinum', 'empresarial']
-        && request.resource.data.get('logoUrl', '').size() < 200000;
+      // Para fechar os cadastros: troque por `false` e mude CADASTRO_ABERTO em src/lib/config.ts.
+      allow create: if isOwner(uid) && emailConfirmado() && validPerfilNovo(uid);
+      allow update: if isAdmin() || (podeEditar(uid) && validPerfilEditado());
       allow delete: if false;
 
       match /servicos/{id} {
         allow read: if true;
-        allow write: if isOwner(uid);
+        allow write: if podeEditar(uid);
       }
 
       match /produtos/{id} {
-        allow read, write: if isOwner(uid);
+        allow read: if isOwner(uid);
+        allow write: if podeEditar(uid);
       }
 
       match /clientes/{id} {
-        allow read, write: if isOwner(uid);
+        allow read: if isOwner(uid);
+        allow write: if podeEditar(uid);
       }
 
       match /atendimentos/{id} {
-        allow read, write: if isOwner(uid);
+        allow read: if isOwner(uid);
+        allow write: if podeEditar(uid);
       }
 
       match /agendamentos/{agId} {
-        allow read, update, delete: if isOwner(uid);
-        allow create: if isOwner(uid) || validNovoAgendamento(uid, agId);
+        allow read: if isOwner(uid);
+        allow update, delete: if podeEditar(uid);
+        allow create: if podeEditar(uid) || validNovoAgendamento(uid, agId);
       }
 
       match /ocupados/{slot} {
         allow read: if true;
-        allow update, delete: if isOwner(uid);
-        allow create: if isOwner(uid) || validNovoOcupado(uid, slot);
+        allow update, delete: if podeEditar(uid);
+        allow create: if podeEditar(uid) || validNovoOcupado(uid, slot);
       }
 
       match /fila/{id} {
-        allow read, update, delete: if isOwner(uid);
-        allow create: if isOwner(uid) || validFilaPrivada(uid, id);
+        allow read: if isOwner(uid);
+        allow update, delete: if podeEditar(uid);
+        allow create: if podeEditar(uid) || validFilaPrivada(uid, id);
       }
 
       match /filaPublica/{id} {
         allow read: if true;
-        allow create: if isOwner(uid) || validEntradaFila(uid, id);
-        allow update: if isOwner(uid) || validSaidaFila(uid, id);
-        allow delete: if isOwner(uid);
+        allow create: if podeEditar(uid) || validEntradaFila(uid, id);
+        allow update: if podeEditar(uid) || validSaidaFila(uid, id);
+        allow delete: if podeEditar(uid);
       }
     }
 

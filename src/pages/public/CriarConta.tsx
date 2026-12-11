@@ -1,50 +1,92 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
-import { createUserWithEmailAndPassword, signOut, updateProfile } from 'firebase/auth'
-import { Check } from 'lucide-react'
+import { createUserWithEmailAndPassword, getIdToken, reload, sendEmailVerification, signOut, updateProfile, type User } from 'firebase/auth'
+import { Check, MailCheck } from 'lucide-react'
+import { toast } from 'sonner'
 import { PublicHeader } from '@/components/app/PublicHeader'
 import { Button, buttonClass, Field, FullPageSpinner, Input } from '@/components/ui'
 import { criarEstabelecimento } from '@/data/estabelecimento'
-import { useAuth } from '@/hooks/auth'
+import { ehAdmin, useAuth } from '@/hooks/auth'
 import { auth } from '@/lib/firebase'
 import { authErro } from '@/lib/authErrors'
-import { CADASTRO_ABERTO, contatoLink } from '@/lib/config'
+import { ADMIN_EMAIL, CADASTRO_ABERTO, contatoLink, DIAS_TESTE } from '@/lib/config'
 import { cn } from '@/lib/cn'
 import { money } from '@/lib/format'
 import { PLANOS } from '@/lib/plans'
 import type { PlanoId } from '@/lib/types'
 
+// O que a pessoa preencheu fica guardado até ela confirmar o e-mail (pode confirmar em outra aba).
+const PENDENTE = 'reguapro:cadastro'
+type Pendente = { nome: string; dono: string; plano: PlanoId }
+const lerPendente = (): Pendente | null => {
+  try {
+    return JSON.parse(localStorage.getItem(PENDENTE) ?? 'null')
+  } catch {
+    return null
+  }
+}
+
 export default function CriarConta() {
   const { user, shop, loading } = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const inicial = PLANOS.some((p) => p.id === params.get('plano')) ? (params.get('plano') as PlanoId) : 'platinum'
+  const pendente = lerPendente()
+  const inicial = PLANOS.some((p) => p.id === params.get('plano')) ? (params.get('plano') as PlanoId) : (pendente?.plano ?? 'platinum')
 
   const [plano, setPlano] = useState<PlanoId>(inicial)
-  const [nome, setNome] = useState('')
-  const [dono, setDono] = useState('')
+  const [nome, setNome] = useState(pendente?.nome ?? '')
+  const [dono, setDono] = useState(pendente?.dono ?? '')
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
+  const [aceite, setAceite] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
 
   if (loading && !enviando) return <FullPageSpinner />
+  if (user && ehAdmin(user)) return <Navigate to="/admin" replace />
+  if (user && user.email?.toLowerCase() === ADMIN_EMAIL) return <ConfirmarEmail user={user} onConfirmado={() => navigate('/admin', { replace: true })} />
   if (user && shop && !enviando) return <Navigate to="/painel" replace />
   if (!CADASTRO_ABERTO) return <CadastroFechado logado={!!user} />
-  // Conta criada mas sem barbearia (cadastro interrompido): só falta a barbearia.
+  // Conta criada mas sem barbearia (cadastro interrompido ou e-mail ainda não confirmado).
   const soBarbearia = !!user && !shop
+
+  async function abrirBarbearia(u: User, dados: Pendente) {
+    await criarEstabelecimento(u.uid, { nome: dados.nome, proprietario: dados.dono, plano: dados.plano })
+    localStorage.removeItem(PENDENTE)
+    navigate('/painel', { replace: true })
+  }
+
+  if (soBarbearia && !user.emailVerified)
+    return (
+      <ConfirmarEmail
+        user={user}
+        onConfirmado={async (u) => {
+          const d = lerPendente()
+          if (d && d.nome.trim().length >= 2) await abrirBarbearia(u, d)
+          else navigate(0) // sem dados guardados (outro aparelho): mostra o formulário de novo
+        }}
+      />
+    )
 
   async function criar(e: FormEvent) {
     e.preventDefault()
     setErro(null)
     if (nome.trim().length < 2) return setErro('Escreva o nome da barbearia.')
     if (!soBarbearia && senha.length < 6) return setErro('Use uma senha com pelo menos 6 caracteres.')
+    if (!aceite) return setErro('Para continuar, aceite os termos de uso e a política de privacidade.')
     setEnviando(true)
+    const dados = { nome: nome.trim(), dono: dono.trim(), plano }
     try {
-      const u = soBarbearia ? user! : (await createUserWithEmailAndPassword(auth, email.trim(), senha)).user
-      if (dono.trim()) await updateProfile(u, { displayName: dono.trim() })
-      await criarEstabelecimento(u.uid, { nome, proprietario: dono, plano })
-      navigate('/painel', { replace: true })
+      if (soBarbearia) {
+        await abrirBarbearia(user!, dados)
+        return
+      }
+      localStorage.setItem(PENDENTE, JSON.stringify(dados))
+      const u = (await createUserWithEmailAndPassword(auth, email.trim(), senha)).user
+      if (dados.dono) await updateProfile(u, { displayName: dados.dono })
+      await sendEmailVerification(u)
+      // A tela de confirmar e-mail aparece sozinha: há usuário, sem barbearia e sem e-mail confirmado.
+      setEnviando(false)
     } catch (err) {
       console.error(err)
       setErro(authErro(err))
@@ -59,7 +101,7 @@ export default function CriarConta() {
         <div className="max-w-md">
           <h1 className="display text-3xl sm:text-4xl">{soBarbearia ? 'Falta só a barbearia' : 'Criar conta'}</h1>
           <p className="mt-2 text-muted">
-            {soBarbearia ? 'Sua conta já existe. Diga o nome da barbearia para abrir o painel.' : 'Em dois minutos você registra o primeiro atendimento.'}
+            {soBarbearia ? 'Sua conta já existe. Diga o nome da barbearia para abrir o painel.' : `${DIAS_TESTE} dias grátis, sem cartão. Você só paga se continuar.`}
           </p>
           <form onSubmit={criar} className="mt-8 flex flex-col gap-4">
             <Field label="Nome da barbearia">
@@ -82,6 +124,20 @@ export default function CriarConta() {
               <PlanoPicker plano={plano} onChange={setPlano} />
             </fieldset>
 
+            <label className="flex items-start gap-3 text-sm text-muted">
+              <input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} className="mt-0.5 size-4 accent-[var(--color-primary)]" />
+              <span>
+                Li e aceito os{' '}
+                <Link to="/termos" target="_blank" className="text-ink underline">
+                  termos de uso
+                </Link>{' '}
+                e a{' '}
+                <Link to="/privacidade" target="_blank" className="text-ink underline">
+                  política de privacidade
+                </Link>
+                .
+              </span>
+            </label>
             {erro && (
               <p role="alert" className="text-sm text-danger">
                 {erro}
@@ -108,7 +164,7 @@ export default function CriarConta() {
         <aside className="hidden lg:block">
           <p className="mb-3 text-sm font-medium text-muted">Plano</p>
           <PlanoPicker plano={plano} onChange={setPlano} />
-          <p className="mt-3 text-xs text-faint">Dá para trocar depois, em Configurações.</p>
+          <p className="mt-3 text-xs text-faint">{DIAS_TESTE} dias grátis em qualquer plano. Dá para trocar de plano na hora de assinar.</p>
         </aside>
       </main>
     </div>
@@ -176,6 +232,73 @@ function PlanoPicker({ plano, onChange }: { plano: PlanoId; onChange: (p: PlanoI
           </button>
         )
       })}
+    </div>
+  )
+}
+
+/** Depois de criar a conta: só abre o painel com o e-mail confirmado. */
+function ConfirmarEmail({ user, onConfirmado }: { user: User; onConfirmado: (u: User) => void | Promise<void> }) {
+  const [checando, setChecando] = useState(false)
+  const [reenviando, setReenviando] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+
+  async function jaConfirmei() {
+    setErro(null)
+    setChecando(true)
+    try {
+      await reload(user)
+      if (!user.emailVerified) {
+        setErro('Ainda não aparece confirmado. Abra o link do e-mail e tente de novo.')
+        return
+      }
+      await getIdToken(user, true) // token novo, com o e-mail confirmado, para as regras do Firestore
+      await onConfirmado(user)
+    } catch (err) {
+      console.error(err)
+      setErro(authErro(err))
+    } finally {
+      setChecando(false)
+    }
+  }
+
+  async function reenviar() {
+    setReenviando(true)
+    try {
+      await sendEmailVerification(user)
+      toast.success('E-mail reenviado', { description: user.email ?? undefined })
+    } catch (err) {
+      setErro(authErro(err))
+    } finally {
+      setReenviando(false)
+    }
+  }
+
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <PublicHeader minimal />
+      <main className="mx-auto w-full max-w-md flex-1 px-5 pb-16 pt-[10vh] sm:px-8">
+        <MailCheck className="size-10 text-info-fg" aria-hidden />
+        <h1 className="display mt-5 text-3xl sm:text-4xl">Confirme seu e-mail</h1>
+        <p className="mt-3 text-muted">
+          Enviamos um link para <span className="text-ink">{user.email}</span>. Abra o e-mail, toque no link e volte aqui. Se não achar, olhe no spam.
+        </p>
+        {erro && (
+          <p role="alert" className="mt-6 text-sm text-danger">
+            {erro}
+          </p>
+        )}
+        <div className="mt-8 flex flex-col gap-3">
+          <Button size="lg" loading={checando} onClick={jaConfirmei}>
+            Já confirmei
+          </Button>
+          <Button variant="secondary" loading={reenviando} onClick={reenviar}>
+            Reenviar e-mail
+          </Button>
+        </div>
+        <button onClick={() => signOut(auth)} className="mt-8 text-sm text-muted hover:text-ink">
+          Usar outra conta
+        </button>
+      </main>
     </div>
   )
 }

@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { renderSVG } from 'uqr'
 import { Copy, Megaphone, MessageCircle, Printer, UserPlus, Users, X } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button, Empty, Field, IconButton, Input, PageHeader, Panel, PanelHeader, Select, Spinner } from '@/components/ui'
+import { Button, buttonClass, Empty, Field, IconButton, Input, PageHeader, Panel, PanelHeader, Select, Spinner } from '@/components/ui'
 import { atualizarEstabelecimento } from '@/data/estabelecimento'
 import { adicionarNaFila, mudarStatusFila } from '@/data/fila'
 import { useShop } from '@/hooks/auth'
@@ -88,7 +88,17 @@ export default function Fila() {
                       <p className="truncate text-lg font-bold">{p.nome}</p>
                       <p className="text-sm text-muted">Entrou {haQuanto(p.entrouEm?.toDate())}</p>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
+                      {p.telefone && (
+                        <a
+                          href={whatsappLink(p.telefone, `Fala, ${p.nome.split(' ')[0]}! É a sua vez aqui na ${shop.nome}. Pode vir para a cadeira.`)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className={buttonClass('secondary', 'sm')}
+                        >
+                          <MessageCircle className="size-4" /> Avisar no WhatsApp
+                        </a>
+                      )}
                       <Button variant="ghost" size="sm" onClick={() => status(p, 'saiu', `${p.nome.split(' ')[0]} saiu da fila`)}>
                         Não veio
                       </Button>

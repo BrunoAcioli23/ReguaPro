@@ -4,7 +4,7 @@ import { sendPasswordResetEmail, signInWithEmailAndPassword } from 'firebase/aut
 import { toast } from 'sonner'
 import { PublicHeader } from '@/components/app/PublicHeader'
 import { Button, Field, Input } from '@/components/ui'
-import { useAuth } from '@/hooks/auth'
+import { ehAdmin, useAuth } from '@/hooks/auth'
 import { auth } from '@/lib/firebase'
 import { authErro } from '@/lib/authErrors'
 import { CADASTRO_ABERTO, contatoLink } from '@/lib/config'
@@ -18,7 +18,7 @@ export default function Entrar() {
   const [erro, setErro] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
 
-  if (!loading && user) return <Navigate to={shop ? from : '/criar-conta'} replace />
+  if (!loading && user) return <Navigate to={shop ? from : ehAdmin(user) ? '/admin' : '/criar-conta'} replace />
 
   async function entrar(e: FormEvent) {
     e.preventDefault()

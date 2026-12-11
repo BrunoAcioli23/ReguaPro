@@ -6,12 +6,14 @@ export interface User {
   uid: string
   email: string | null
   displayName: string | null
+  emailVerified: boolean
 }
 
-export const DEMO_USER: User = { uid: 'demo', email: 'demo@reguapro.app', displayName: 'Diego' }
+export const DEMO_USER: User = { uid: 'demo', email: 'demo@reguapro.app', displayName: 'Diego', emailVerified: true }
 
 const salvo = authStorage.ler()
-let atual: User | null = salvo === undefined ? DEMO_USER : salvo
+// Sessões salvas antes da confirmação de e-mail existir contam como confirmadas.
+let atual: User | null = salvo === undefined ? DEMO_USER : salvo && { ...salvo, emailVerified: salvo.emailVerified ?? true }
 const ouvintes = new Set<(u: User | null) => void>()
 
 function mudar(u: User | null) {
@@ -39,7 +41,7 @@ export async function signInWithEmailAndPassword(_auth: unknown, _email: string,
 
 export async function createUserWithEmailAndPassword(_auth: unknown, email: string, _senha: string) {
   await latencia(300)
-  const user: User = { uid: 'novo-' + Math.random().toString(36).slice(2, 10), email, displayName: null }
+  const user: User = { uid: 'novo-' + Math.random().toString(36).slice(2, 10), email, displayName: null, emailVerified: false }
   mudar(user)
   return { user }
 }
@@ -55,4 +57,19 @@ export async function signOut(_auth: unknown) {
 
 export async function sendPasswordResetEmail(_auth: unknown, _email: string) {
   await latencia(300)
+}
+
+// Na demonstração não sai e-mail. "Já confirmei" (reload) faz de conta que a pessoa clicou no link.
+export async function sendEmailVerification(_user: User) {
+  await latencia(300)
+}
+
+export async function reload(user: User) {
+  await latencia(150)
+  user.emailVerified = true
+  if (atual?.uid === user.uid) authStorage.gravar(user)
+}
+
+export async function getIdToken(user: User, _forcar?: boolean) {
+  return `demo-token-${user.uid}`
 }

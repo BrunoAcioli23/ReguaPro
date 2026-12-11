@@ -1,7 +1,7 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { createBrowserRouter, Navigate, RouterProvider, useLocation } from 'react-router'
 import { Toaster } from 'sonner'
-import { AuthProvider, useAuth } from '@/hooks/auth'
+import { AuthProvider, ehAdmin, useAuth } from '@/hooks/auth'
 import { FullPageSpinner } from '@/components/ui'
 import Landing from '@/pages/public/Landing'
 
@@ -24,13 +24,17 @@ const Atendimentos = lazy(() => import('@/pages/app/Atendimentos'))
 const Clientes = lazy(() => import('@/pages/app/Clientes'))
 const Catalogo = lazy(() => import('@/pages/app/Catalogo'))
 const Configuracoes = lazy(() => import('@/pages/app/Configuracoes'))
+const Assinar = lazy(() => import('@/pages/app/Assinar'))
+const Admin = lazy(() => import('@/pages/admin/Admin'))
+const Termos = lazy(() => import('@/pages/public/Termos'))
+const Privacidade = lazy(() => import('@/pages/public/Privacidade'))
 
 function Protegido({ children }: { children: ReactNode }) {
   const { user, shop, loading } = useAuth()
   const loc = useLocation()
   if (loading) return <FullPageSpinner />
   if (!user) return <Navigate to="/entrar" replace state={{ from: loc.pathname }} />
-  if (!shop) return <Navigate to="/criar-conta" replace />
+  if (!shop) return <Navigate to={ehAdmin(user) ? '/admin' : '/criar-conta'} replace />
   return <>{children}</>
 }
 
@@ -44,6 +48,9 @@ const router = createBrowserRouter([
   { path: '/b/:id', element: s(<Barbearia />) },
   { path: '/meus-agendamentos', element: s(<MeusAgendamentos />) },
   { path: '/f/:id', element: s(<FilaCliente />) },
+  { path: '/admin', element: s(<Admin />) },
+  { path: '/termos', element: s(<Termos />) },
+  { path: '/privacidade', element: s(<Privacidade />) },
   {
     path: '/painel/fila/cartaz',
     element: s(
@@ -67,6 +74,7 @@ const router = createBrowserRouter([
       { path: 'clientes', element: s(<Clientes />) },
       { path: 'catalogo', element: s(<Catalogo />) },
       { path: 'configuracoes', element: s(<Configuracoes />) },
+      { path: 'assinar', element: s(<Assinar />) },
     ],
   },
   { path: '*', element: s(<NaoEncontrada />) },

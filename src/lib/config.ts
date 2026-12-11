@@ -1,6 +1,18 @@
-// Cadastro de barbearias novas pelo site. Fechado por enquanto: a conta é criada pelo administrador.
-// Para reabrir, mude para true e volte a regra de criação em firestore.rules.
-export const CADASTRO_ABERTO = false
+// Cadastro de barbearias novas pelo site. Toda conta nova começa no teste grátis.
+// Para fechar de novo, mude para false e troque a regra de criação em firestore.rules por `false`.
+export const CADASTRO_ABERTO = true
+
+/** Dias de teste grátis. Se mudar, mude também em firestore.rules (função validTeste). */
+export const DIAS_TESTE = 7
+
+/**
+ * Conta do administrador do RéguaPro: vê todas as assinaturas e libera ou bloqueia barbearias.
+ * Precisa ter o e-mail confirmado. Se mudar, mude também em firestore.rules (função isAdmin).
+ */
+export const ADMIN_EMAIL = 'brunoeffore@outlook.com'
+
+/** Servidor de pagamentos (Asaas), na VPS. Vazio: o botão de assinar abre o WhatsApp. */
+export const API_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ?? ''
 
 const WHATSAPP = '5511942138664'
 

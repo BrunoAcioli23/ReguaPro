@@ -85,7 +85,7 @@ export function recomecar() {
 export const authStorage = {
   ler: () => {
     const raw = localStorage.getItem(AUTH_KEY)
-    return raw === null ? undefined : (JSON.parse(raw) as { uid: string; email: string; displayName: string | null } | null)
+    return raw === null ? undefined : (JSON.parse(raw) as { uid: string; email: string; displayName: string | null; emailVerified?: boolean } | null)
   },
   gravar: (u: unknown) => localStorage.setItem(AUTH_KEY, JSON.stringify(u)),
 }
