@@ -237,8 +237,11 @@ function Plano() {
   const { assinatura, liberado, diasRestantes, legado } = useAssinatura()
   const vence = assinatura?.venceEm?.toDate()
 
+  const cortesia = assinatura?.status === 'cortesia'
   const resumo = legado
     ? `Plano ${planoNome(shop.plano)}.`
+    : cortesia
+      ? `Plano ${planoNome(assinatura!.plano)}, cortesia do RéguaPro: sem cobrança.`
     : assinatura?.status === 'teste'
       ? liberado
         ? `Teste grátis do plano ${planoNome(assinatura.plano)}: ${plural(diasRestantes ?? 0, 'dia restante', 'dias restantes')}.`
@@ -268,7 +271,13 @@ function Plano() {
                 <span className="text-sm font-normal text-muted"> /mês</span>
               </p>
               <p className="mt-2 flex-1 text-sm text-muted">{p.resumo}</p>
-              {atual && assinatura?.status === 'ativa' ? (
+              {cortesia ? (
+                atual && (
+                  <p className="mt-4 inline-flex h-8 items-center gap-1.5 text-sm font-semibold text-primary-fg">
+                    <Check className="size-4" /> Seu plano
+                  </p>
+                )
+              ) : atual && assinatura?.status === 'ativa' ? (
                 <p className="mt-4 inline-flex h-8 items-center gap-1.5 text-sm font-semibold text-primary-fg">
                   <Check className="size-4" /> Seu plano
                 </p>

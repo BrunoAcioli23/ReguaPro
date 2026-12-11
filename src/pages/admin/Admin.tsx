@@ -6,7 +6,7 @@ import { LogOut, Store } from 'lucide-react'
 import { toast } from 'sonner'
 import { Avatar, Button, Empty, FullPageSpinner, PageHeader, Panel, Select } from '@/components/ui'
 import { Logo } from '@/components/ui/Logo'
-import { criarAssinatura, estenderDias, mudarPlano, mudarStatus, registrarPagamento } from '@/data/admin'
+import { criarAssinatura, darCortesia, estenderDias, mudarPlano, mudarStatus, registrarPagamento } from '@/data/admin'
 import { assinaturasCol, ROOT, withId } from '@/data/refs'
 import { ehAdmin, situacao, useAuth } from '@/hooks/auth'
 import { auth, db } from '@/lib/firebase'
@@ -36,7 +36,7 @@ export default function Admin() {
 
 type Linha = { shop: Estabelecimento; assinatura: Assinatura | null }
 
-const STATUS_LABEL: Record<string, string> = { teste: 'Teste', ativa: 'Ativa', atrasada: 'Atrasada', cancelada: 'Cancelada', bloqueada: 'Bloqueada' }
+const STATUS_LABEL: Record<string, string> = { teste: 'Teste', ativa: 'Ativa', atrasada: 'Atrasada', cancelada: 'Cancelada', bloqueada: 'Bloqueada', cortesia: 'Cortesia' }
 
 function Painel() {
   const [shops, setShops] = useState<Estabelecimento[] | null>(null)
@@ -65,7 +65,7 @@ function Painel() {
       vencidas = 0,
       receita = 0
     for (const { shop, assinatura } of linhas) {
-      if (!assinatura) continue // barbearias de antes das assinaturas não pagam: fora da conta
+      if (!assinatura || assinatura.status === 'cortesia') continue // não pagam: fora da conta
       const s = situacao(assinatura)
       if (!s.liberado) vencidas++
       else if (assinatura?.status === 'teste') teste++
@@ -164,7 +164,7 @@ function LinhaBarbearia({ shop, assinatura }: Linha) {
             >
               {!s.liberado && assinatura.status !== 'bloqueada' ? 'Vencida' : STATUS_LABEL[assinatura.status]}
             </span>
-            <p className="mt-1 text-muted">até {vence?.toLocaleDateString('pt-BR')}</p>
+            <p className="mt-1 text-muted">{assinatura.status === 'cortesia' ? 'sem vencimento' : `até ${vence?.toLocaleDateString('pt-BR')}`}</p>
           </>
         ) : (
           <span className="text-muted">Sem assinatura (liberada)</span>
@@ -186,12 +186,19 @@ function LinhaBarbearia({ shop, assinatura }: Linha) {
                 </option>
               ))}
             </Select>
-            <Button size="sm" loading={ocupado === 'pago'} onClick={() => agir('pago', () => registrarPagamento(assinatura), 'Mais um mês liberado')}>
-              Recebi pagamento
-            </Button>
-            <Button size="sm" variant="secondary" loading={ocupado === 'dias'} onClick={() => agir('dias', () => estenderDias(assinatura, 7), 'Mais 7 dias')}>
-              +7 dias
-            </Button>
+            {assinatura.status !== 'cortesia' && (
+              <>
+                <Button size="sm" loading={ocupado === 'pago'} onClick={() => agir('pago', () => registrarPagamento(assinatura), 'Mais um mês liberado')}>
+                  Recebi pagamento
+                </Button>
+                <Button size="sm" variant="secondary" loading={ocupado === 'dias'} onClick={() => agir('dias', () => estenderDias(assinatura, 7), 'Mais 7 dias')}>
+                  +7 dias
+                </Button>
+                <Button size="sm" variant="ghost" loading={ocupado === 'cortesia'} onClick={() => confirm(`Dar cortesia para ${shop.nome}? Plano Empresarial sem cobrança e sem vencimento.`) && agir('cortesia', () => darCortesia(shop.id), 'Cortesia: Empresarial sem cobrança')}>
+                  Cortesia
+                </Button>
+              </>
+            )}
             {assinatura.status === 'bloqueada' ? (
               <Button size="sm" variant="ghost" loading={ocupado === 'status'} onClick={() => agir('status', () => mudarStatus(shop.id, 'ativa'), 'Desbloqueada')}>
                 Desbloquear
@@ -208,9 +215,14 @@ function LinhaBarbearia({ shop, assinatura }: Linha) {
             )}
           </>
         ) : (
-          <Button size="sm" variant="secondary" loading={ocupado === 'criar'} onClick={() => agir('criar', () => criarAssinatura(shop.id, shop.plano), 'Assinatura criada, ativa por 1 mês')}>
-            Criar assinatura
-          </Button>
+          <>
+            <Button size="sm" variant="secondary" loading={ocupado === 'criar'} onClick={() => agir('criar', () => criarAssinatura(shop.id, shop.plano), 'Assinatura criada, ativa por 1 mês')}>
+              Criar assinatura
+            </Button>
+            <Button size="sm" variant="ghost" loading={ocupado === 'cortesia'} onClick={() => agir('cortesia', () => darCortesia(shop.id), 'Cortesia: Empresarial sem cobrança')}>
+              Dar cortesia
+            </Button>
+          </>
         )}
       </div>
     </li>

@@ -35,6 +35,18 @@ export async function mudarPlano(uid: string, plano: PlanoId) {
   await batch.commit()
 }
 
+/** Cortesia: plano Empresarial sem cobrança. O vencimento fica em 2100 para as regras continuarem simples. */
+export async function darCortesia(uid: string) {
+  const batch = writeBatch(db)
+  batch.set(
+    assinaturaRef(uid),
+    { plano: 'empresarial', status: 'cortesia', venceEm: Timestamp.fromDate(new Date('2100-01-01T00:00:00Z')), atualizadoEm: serverTimestamp() },
+    { merge: true },
+  )
+  batch.update(shopRef(uid), { plano: 'empresarial' })
+  await batch.commit()
+}
+
 /** Barbearia de antes das assinaturas: passa a ter uma, ativa por um mês. */
 export const criarAssinatura = (uid: string, plano: PlanoId) =>
   setDoc(assinaturaRef(uid), {
