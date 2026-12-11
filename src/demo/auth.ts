@@ -55,12 +55,12 @@ export async function signOut(_auth: unknown) {
   mudar(null)
 }
 
-export async function sendPasswordResetEmail(_auth: unknown, _email: string) {
+export async function sendPasswordResetEmail(_auth: unknown, _email: string, _volta?: unknown) {
   await latencia(300)
 }
 
 // Na demonstração não sai e-mail. "Já confirmei" (reload) faz de conta que a pessoa clicou no link.
-export async function sendEmailVerification(_user: User) {
+export async function sendEmailVerification(_user: User, _volta?: unknown) {
   await latencia(300)
 }
 
