@@ -21,6 +21,8 @@ const ASAAS_WEBHOOK_TOKEN = env.ASAAS_WEBHOOK_TOKEN ?? ''
 const ORIGENS = (env.ALLOWED_ORIGINS ?? 'https://reguapro.efforedevelopment.com.br').split(',').map((s) => s.trim())
 /** Dias depois do vencimento em que o painel ainda fica liberado (tempo para o Pix ou boleto compensar). */
 const TOLERANCIA_DIAS = Number(env.TOLERANCIA_DIAS ?? 3)
+/** Grupo de clientes no Asaas: separa o RéguaPro dos outros projetos da mesma conta (filtro "grupo" nas cobranças). */
+const GRUPO = env.ASAAS_GRUPO ?? 'RéguaPro'
 
 for (const [k, v] of Object.entries({ ASAAS_API_KEY, ASAAS_WEBHOOK_TOKEN })) if (!v) throw new Error(`Falta a variável ${k}`)
 
@@ -141,13 +143,14 @@ async function assinar(req) {
 
   // Cliente no Asaas (um por barbearia)
   let customerId = a?.asaasCustomerId
-  if (customerId) await asaas('PUT', `/customers/${customerId}`, { name: nomeOk, cpfCnpj: doc })
+  if (customerId) await asaas('PUT', `/customers/${customerId}`, { name: nomeOk, cpfCnpj: doc, groupName: GRUPO })
   else {
     const c = await asaas('POST', '/customers', {
       name: nomeOk,
       cpfCnpj: doc,
       email: quem.email,
       externalReference: uid,
+      groupName: GRUPO,
       company: shop.nome,
       mobilePhone: (shop.telefone ?? '').replace(/\D/g, '') || undefined,
     })

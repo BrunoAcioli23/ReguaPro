@@ -148,7 +148,14 @@ Depois faça commit e push na `main`. Enquanto estiver vazio, o botão "Assinar"
 1. No sandbox, crie uma barbearia de teste no site, vá em **Configurações > Assinar** e gere a cobrança.
 2. No painel do sandbox do Asaas, marque a cobrança como paga (**Confirmar recebimento**).
 3. Em segundos, a barbearia deve aparecer como **Ativa** na tela `/admin`.
+   Confira também, em **Clientes** no Asaas, se o cliente entrou no grupo **RéguaPro**. A documentação não diz se o grupo é criado sozinho; se não aparecer, crie um grupo com esse nome no painel do Asaas e gere outra cobrança.
 4. Deu certo? No `.env` da VPS, troque `ASAAS_URL=https://api.asaas.com/v3` e a chave pela de produção. Crie o mesmo webhook no Asaas de produção e rode `sudo systemctl restart reguapro-pagamentos`.
+
+## Separar o RéguaPro dos outros projetos
+
+A conta do Asaas é a mesma dos seus outros sistemas. Todo cliente criado por este servidor entra no grupo **RéguaPro** (`ASAAS_GRUPO`). Para ver só o que veio do RéguaPro, filtre as cobranças por esse grupo. O dinheiro continua caindo no mesmo saldo.
+
+Quando o RéguaPro tiver CNPJ próprio, dá para usar uma subconta ou uma conta separada. Só conta de CNPJ cria subconta, e pode haver tarifa. Basta trocar `ASAAS_API_KEY` no `.env` e criar o webhook na conta nova; o código não muda.
 
 ## Como funciona o vencimento
 
