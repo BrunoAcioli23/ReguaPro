@@ -28,7 +28,7 @@ export default function FilaCartaz() {
         <div className="mt-12 w-80" dangerouslySetInnerHTML={{ __html: qr }} role="img" aria-label="QR code da fila" />
         <p className="mt-8 text-lg font-medium text-neutral-700">{link.replace(/^https?:\/\//, '')}</p>
         <div className="mt-14 flex items-center gap-2 text-neutral-500">
-          <Mark className="h-5" /> <span className="font-semibold">RéguaPro</span>
+          <Mark className="size-5" /> <span className="font-semibold">RéguaPro</span>
         </div>
       </main>
     </div>

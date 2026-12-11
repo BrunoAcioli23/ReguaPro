@@ -156,7 +156,7 @@ function Abertura() {
       <div className="mx-auto max-w-4xl px-5 text-center sm:px-8">
         <Surge>
           <span className="inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface/70 px-3 py-1 text-sm text-muted">
-            <Mark className="h-4" /> Feito para barbearia
+            <Mark className="size-4" /> Feito para barbearia
           </span>
         </Surge>
         <Surge atraso={80}>
