@@ -281,7 +281,7 @@ function Frase() {
 
 const PROBLEMAS = [
   { rotulo: 'Espera', t: '"Quantos faltam na minha frente?"', d: 'Cliente perguntando a cada cinco minutos, ou indo embora porque não sabe quanto vai demorar.' },
-  { rotulo: 'Agenda', t: 'Horário marcado no WhatsApp', d: 'Mensagem até meia-noite pedindo horário, e dois clientes marcados para a mesma hora.' },
+  { rotulo: 'Agenda', t: 'Horário marcado no WhatsApp', d: 'Mensagem até meia-noite pedindo horário, e você parando o corte para responder.' },
   { rotulo: 'Caixa', t: 'Faturamento no caderno', d: 'No fim do mês ninguém sabe ao certo quanto entrou nem qual serviço vende mais.' },
   { rotulo: 'Clientes', t: 'Cliente que sumiu', d: 'Sem histórico, não dá para saber quem parou de vir nem quem é o cliente mais fiel.' },
 ]
@@ -317,16 +317,16 @@ const DIA = [
   {
     hora: '08:50',
     t: 'Abre a fila',
-    d: 'Um toque no painel e o QR code no balcão já recebe clientes. Quem chega sem celular, você põe na fila pelo nome.',
+    d: 'Um toque no painel e a fila já recebe clientes, pelo QR code do balcão ou pelo link. Quem chega sem celular, você põe na fila pelo nome.',
     img: 'fila-painel',
     alt: 'Painel da fila: quem foi chamado e quem está aguardando',
   },
-  { hora: '09:10', t: 'O cliente entra pela câmera', d: 'Sem baixar aplicativo e sem cadastro. Ele vê a posição dele e quantos estão na frente.', img: 'fila-cliente', alt: 'Tela do cliente na fila: você é o 4º, 3 na sua frente' },
+  { hora: '09:10', t: 'O cliente não precisa ficar esperando', d: 'Ele entra pelo QR code ou pelo link, sem baixar aplicativo. Pode sair para resolver as coisas e acompanha pelo celular quantos faltam.', img: 'fila-cliente', alt: 'Tela do cliente na fila: você é o 4º, 3 na sua frente' },
   { hora: '11:30', t: 'Você chama o próximo', d: 'O celular dele vibra e a tela fica vermelha. Quer garantir? Avise no WhatsApp com um toque.', img: 'sua-vez', alt: 'Celular do cliente com a tela vermelha: É a sua vez!' },
   {
     hora: '15:00',
     t: 'Horário marcado pelo link',
-    d: 'O cliente escolhe o dia e um horário livre no link da bio. Dois clientes nunca pegam a mesma hora.',
+    d: 'O cliente escolhe o dia e um horário livre no link da bio. Se o horário está livre, já fica confirmado.',
     img: 'agendar',
     alt: 'Página de agendamento: escolha do dia e do horário',
     plano: 'Platinum',
@@ -587,7 +587,8 @@ const DUVIDAS = [
   { q: `E depois dos ${DIAS_TESTE} dias?`, a: 'Se assinar, tudo continua igual. Se não, o painel fica só para consulta e nada é apagado. Dá para assinar a qualquer momento.' },
   { q: 'Como eu pago?', a: 'Pix, boleto ou cartão, todo mês. Sem fidelidade: cancela quando quiser.' },
   { q: 'O cliente precisa baixar aplicativo?', a: 'Não. Ele abre o link ou o QR code no navegador do celular. Sem senha e sem cadastro.' },
-  { q: 'Dois clientes podem pegar o mesmo horário?', a: 'Não. O segundo vê na hora que o horário foi pego e escolhe outro.' },
+  { q: 'O cliente precisa ficar na barbearia esperando?', a: 'Não. Depois de entrar na fila, ele pode sair, resolver as coisas e acompanhar pelo celular quantos faltam. Quando chegar a vez, o celular avisa.' },
+  { q: 'Preciso confirmar cada horário marcado?', a: 'Não. Se o horário está livre, ele já entra confirmado na sua agenda. Se precisar, você cancela pelo painel.' },
   { q: 'Como o cliente sabe que chegou a vez dele?', a: 'Quando você chama, o celular dele vibra, toca um bipe e a tela fica vermelha. Se quiser, avise também pelo WhatsApp com um toque.' },
   { q: 'Tenho mais de um barbeiro. Serve para mim?', a: 'Serve para a barbearia toda hoje. Agenda por barbeiro e comissões estão chegando no plano Empresarial.' },
   { q: 'Posso trocar de plano?', a: 'Quando quiser, nas configurações. Nenhum atendimento ou cliente é apagado.' },

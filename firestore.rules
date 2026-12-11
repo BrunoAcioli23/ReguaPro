@@ -91,7 +91,7 @@ service cloud.firestore {
       let ultimo = /databases/$(database)/documents/estabelecimentos/$(uid)/ocupados/$(d.slots[d.slots.size() - 1]);
       let servico = /databases/$(database)/documents/estabelecimentos/$(uid)/servicos/$(d.servicoId);
       return d.keys().hasOnly(['slotId', 'slots', 'clienteNome', 'clienteTelefone', 'servicoId', 'servicoNome', 'preco', 'duracaoMin', 'inicio', 'status', 'criadoEm'])
-        && d.status == 'pendente'
+        && d.status in ['confirmado', 'pendente']
         && d.slots is list && d.slots.size() >= 1 && d.slots.size() <= 12
         && d.slots[0] == d.slotId
         && d.clienteNome is string && d.clienteNome.size() >= 2 && d.clienteNome.size() <= 80
@@ -111,7 +111,8 @@ service cloud.firestore {
       let d = request.resource.data;
       let ag = /databases/$(database)/documents/estabelecimentos/$(uid)/agendamentos/$(d.agendamentoId);
       return d.keys().hasOnly(['data', 'hora', 'agendamentoId', 'status'])
-        && d.status == 'pendente'
+        && d.status in ['confirmado', 'pendente']
+        && d.status == getAfter(ag).data.status
         && d.data is string && d.hora is string
         && slot == d.data + '_' + d.hora.replace(':', '')
         && existsAfter(ag)

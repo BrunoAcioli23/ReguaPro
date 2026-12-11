@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { orderBy, query, Timestamp, where } from 'firebase/firestore'
+import { limit, orderBy, query, Timestamp, where } from 'firebase/firestore'
 import { CalendarClock, ChevronLeft, ChevronRight, Copy, MessageCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { DayRuler, type RulerItem } from '@/components/app/DayRuler'
@@ -34,7 +34,7 @@ function SemAgenda() {
             </ButtonLink>
           }
         >
-          Seus clientes escolhem serviço e horário numa página da sua barbearia, e você confirma por aqui.
+          Seus clientes escolhem serviço e horário numa página da sua barbearia, e o horário já entra confirmado na sua agenda.
         </Empty>
       </Panel>
     </>
@@ -58,13 +58,15 @@ function AgendaDoDia() {
       ),
     `agenda:${shop.id}:${dateKey(dia)}`,
   )
-  const { data: pendentesTodos } = useLive<Agendamento>(
-    () => query(sub(shop.id, 'agendamentos'), where('status', '==', 'pendente')),
-    `pend:${shop.id}`,
+  // Próximos horários marcados, de hoje em diante (filtra o status aqui para não precisar de índice composto)
+  const hoje = startOfDay(new Date())
+  const { data: futuros } = useLive<Agendamento>(
+    () => query(sub(shop.id, 'agendamentos'), where('inicio', '>=', Timestamp.fromDate(hoje)), orderBy('inicio'), limit(40)),
+    `prox:${shop.id}:${dateKey(hoje)}`,
   )
-  const pendentes = useMemo(
-    () => pendentesTodos.filter((a) => a.inicio.toDate() > new Date()).sort((a, b) => a.inicio.toMillis() - b.inicio.toMillis()),
-    [pendentesTodos],
+  const proximos = useMemo(
+    () => futuros.filter((a) => (a.status === 'confirmado' || a.status === 'pendente') && a.inicio.toDate() > new Date()).slice(0, 8),
+    [futuros],
   )
 
   const h = shop.horarios[dia.getDay() as DiaSemana]
@@ -109,7 +111,7 @@ function AgendaDoDia() {
     <>
       <PageHeader
         title="Agenda"
-        description={shop.agendamentoOnline ? 'Pedidos chegam aqui em tempo real.' : undefined}
+        description={shop.agendamentoOnline ? 'Os horários marcados pelo link entram aqui na hora, já confirmados.' : undefined}
         actions={
           shop.agendamentoOnline && (
             <Button
@@ -183,10 +185,10 @@ function AgendaDoDia() {
         </Panel>
 
         <Panel className="self-start">
-          <PanelHeader title="Esperando resposta" description={pendentes.length ? undefined : 'Nenhum pedido pendente.'} />
-          {pendentes.length > 0 && (
+          <PanelHeader title="Próximos horários" description={proximos.length ? undefined : 'Ninguém marcado ainda.'} />
+          {proximos.length > 0 && (
             <ul className="divide-y divide-line">
-              {pendentes.map((a) => (
+              {proximos.map((a) => (
                 <li key={a.id}>
                   <button
                     onClick={() => {
@@ -195,7 +197,10 @@ function AgendaDoDia() {
                     }}
                     className="flex w-full flex-col px-5 py-3 text-left hover:bg-raised/50"
                   >
-                    <span className="text-sm font-semibold">{fmtQuando(a.inicio.toDate())}</span>
+                    <span className="flex items-center gap-2 text-sm font-semibold">
+                      {fmtQuando(a.inicio.toDate())}
+                      {a.status === 'pendente' && <span className="text-xs text-info-fg">Responder</span>}
+                    </span>
                     <span className="truncate text-sm text-muted">
                       {a.clienteNome}, {a.servicoNome.toLowerCase()}
                     </span>

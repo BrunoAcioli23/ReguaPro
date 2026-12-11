@@ -70,7 +70,7 @@ export class HorarioOcupadoError extends Error {}
 /**
  * Cria o agendamento e marca o horário como ocupado na mesma escrita.
  * As regras do Firestore só aceitam os dois juntos, e o horário só pode ser criado uma vez,
- * então duas pessoas nunca ficam com o mesmo horário.
+ * então duas pessoas nunca ficam com o mesmo horário. Por isso o pedido já entra confirmado.
  */
 export async function criarAgendamento(p: PedidoAgendamento) {
   const slots = p.horas.map((h) => slotId(p.diaKey, h))
@@ -87,7 +87,7 @@ export async function criarAgendamento(p: PedidoAgendamento) {
     preco: p.servico.preco,
     duracaoMin: p.servico.duracaoMin,
     inicio: Timestamp.fromDate(combine(p.dia, p.horas[0]!)),
-    status: 'pendente',
+    status: 'confirmado',
     criadoEm: serverTimestamp(),
   })
   p.horas.forEach((hora, i) =>
@@ -95,7 +95,7 @@ export async function criarAgendamento(p: PedidoAgendamento) {
       data: p.diaKey,
       hora,
       agendamentoId: aRef.id,
-      status: 'pendente',
+      status: 'confirmado',
     } satisfies Ocupado),
   )
   try {

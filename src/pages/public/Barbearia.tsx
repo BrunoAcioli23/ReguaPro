@@ -173,12 +173,12 @@ function Reserva({ shop, servicos }: { shop: Estabelecimento; servicos: Servico[
     return (
       <div className="mt-10 rounded-md border border-info/50 bg-info-soft p-6">
         <CalendarCheck className="size-7 text-info-fg" aria-hidden />
-        <h2 className="display mt-3 text-2xl">Pedido enviado</h2>
+        <h2 className="display mt-3 text-2xl">Horário confirmado</h2>
         <p className="mt-2">
           <span className="first-letter:uppercase">{fmtDiaLongo(feito.dia)}</span>, às <strong className="num">{feito.hora}</strong>. {feito.servico.nome},{' '}
           <span className="num">{money(feito.servico.preco)}</span>.
         </p>
-        <p className="mt-3 text-sm text-muted">A barbearia vai confirmar seu horário. Você acompanha a resposta em Meus horários, neste aparelho.</p>
+        <p className="mt-3 text-sm text-muted">Seu horário está garantido. Você vê seus horários em Meus horários, neste aparelho. Se precisar desmarcar, avise a barbearia.</p>
         <div className="mt-5 flex flex-wrap gap-2">
           <ButtonLink to="/meus-agendamentos">Meus horários</ButtonLink>
           {shop.telefone && (

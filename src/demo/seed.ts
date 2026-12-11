@@ -144,12 +144,12 @@ export function seed() {
     })
   }
 
-  // Agenda: hoje e os próximos dias, com pedidos esperando resposta.
-  const plano: { dia: number; qtd: number; pendentes: number; recusados?: number }[] = [
-    { dia: 0, qtd: 4, pendentes: 1, recusados: 1 },
-    { dia: 1, qtd: 4, pendentes: 2 },
-    { dia: 2, qtd: 2, pendentes: 2 },
-    { dia: 4, qtd: 3, pendentes: 1 },
+  // Agenda: hoje e os próximos dias. Horário marcado pelo link já entra confirmado; um foi cancelado.
+  const plano: { dia: number; qtd: number; cancelados?: number }[] = [
+    { dia: 0, qtd: 4, cancelados: 1 },
+    { dia: 1, qtd: 4 },
+    { dia: 2, qtd: 2 },
+    { dia: 4, qtd: 3 },
   ]
   let k = 0
   for (const p of plano) {
@@ -159,12 +159,12 @@ export function seed() {
     const ocupado = new Set<string>()
     let feitos = 0
     for (const hora of [...livres].sort(() => r() - 0.5)) {
-      if (feitos >= p.qtd + (p.recusados ?? 0)) break
+      if (feitos >= p.qtd + (p.cancelados ?? 0)) break
       const s = pick(r, SERVICOS.filter((x) => x.duracaoMin >= 30))
       const horas = s.duracaoMin > 30 ? [hora, fromMin(toMin(hora) + 30)] : [hora]
       if (!horas.every((x) => livres.includes(x) && !ocupado.has(x))) continue
-      const recusado = feitos >= p.qtd
-      const status = recusado ? 'recusado' : feitos < p.pendentes ? 'pendente' : 'confirmado'
+      const cancelado = feitos >= p.qtd
+      const status = cancelado ? 'cancelado' : 'confirmado'
       const c = clientes[Math.floor(r() * clientes.length)]!
       const id = `ag${k++}`
       const dk = dateKey(dia)
@@ -182,7 +182,7 @@ export function seed() {
         status,
         criadoEm: Timestamp.fromDate(addDays(agora, -1)),
       })
-      if (!recusado) {
+      if (!cancelado) {
         horas.forEach((x, j) => {
           ocupado.add(x)
           out.set(`${base}/ocupados/${slots[j]}`, { data: dk, hora: x, agendamentoId: id, status })
