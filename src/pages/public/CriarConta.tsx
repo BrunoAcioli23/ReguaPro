@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { createUserWithEmailAndPassword, getIdToken, reload, sendEmailVerification, signOut, updateProfile, type User } from 'firebase/auth'
 import { Check, MailCheck } from 'lucide-react'
@@ -17,6 +17,7 @@ import type { PlanoId } from '@/lib/types'
 
 // O que a pessoa preencheu fica guardado até ela confirmar o e-mail (pode confirmar em outra aba).
 const PENDENTE = 'reguapro:cadastro'
+const CRIANDO = 'reguapro:criando'
 type Pendente = { nome: string; dono: string; plano: PlanoId }
 const lerPendente = (): Pendente | null => {
   try {
@@ -51,10 +52,21 @@ export default function CriarConta() {
   const soBarbearia = !!user && !shop
 
   async function abrirBarbearia(u: User, dados: Pendente) {
-    await criarEstabelecimento(u.uid, { nome: dados.nome, proprietario: dados.dono, plano: dados.plano })
-    localStorage.removeItem(PENDENTE)
-    navigate('/painel', { replace: true })
+    // Duas abas podem chegar aqui juntas (a do cadastro e a do link do e-mail): só uma cria.
+    if (Date.now() - Number(localStorage.getItem(CRIANDO) ?? 0) < 30_000) return
+    localStorage.setItem(CRIANDO, String(Date.now()))
+    try {
+      await criarEstabelecimento(u.uid, { nome: dados.nome, proprietario: dados.dono, plano: dados.plano })
+      localStorage.removeItem(PENDENTE)
+      navigate('/painel', { replace: true })
+    } finally {
+      localStorage.removeItem(CRIANDO)
+    }
   }
+
+  // E-mail já confirmado e dados do cadastro guardados: abre o painel sem pedir nada de novo.
+  if (soBarbearia && user.emailVerified && pendente && pendente.nome.trim().length >= 2)
+    return <AbrindoPainel abrir={() => getIdToken(user, true).then(() => abrirBarbearia(user, pendente))} />
 
   if (soBarbearia && !user.emailVerified)
     return (
@@ -241,6 +253,39 @@ function ConfirmarEmail({ user, onConfirmado }: { user: User; onConfirmado: (u: 
   const [checando, setChecando] = useState(false)
   const [reenviando, setReenviando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+  const seguiu = useRef(false)
+
+  async function seguir() {
+    if (seguiu.current) return
+    seguiu.current = true
+    try {
+      await getIdToken(user, true) // token novo, com o e-mail confirmado, para as regras do Firestore
+      await onConfirmado(user)
+    } catch (err) {
+      seguiu.current = false
+      console.error(err)
+      setErro(authErro(err))
+    }
+  }
+
+  // Confere sozinho de tempos em tempos e quando a pessoa volta para a aba (ou confirma em outra aba).
+  useEffect(() => {
+    if (import.meta.env.MODE === 'demo') return // na demonstração, "Já confirmei" faz de conta
+    const checar = async () => {
+      if (document.visibilityState !== 'visible' || seguiu.current) return
+      await reload(user).catch(() => {})
+      if (user.emailVerified) seguir()
+    }
+    const t = setInterval(checar, 4000)
+    const aoVoltar = () => checar()
+    document.addEventListener('visibilitychange', aoVoltar)
+    window.addEventListener('storage', aoVoltar)
+    return () => {
+      clearInterval(t)
+      document.removeEventListener('visibilitychange', aoVoltar)
+      window.removeEventListener('storage', aoVoltar)
+    }
+  }, [user])
 
   async function jaConfirmei() {
     setErro(null)
@@ -251,8 +296,7 @@ function ConfirmarEmail({ user, onConfirmado }: { user: User; onConfirmado: (u: 
         setErro('Ainda não aparece confirmado. Abra o link do e-mail e tente de novo.')
         return
       }
-      await getIdToken(user, true) // token novo, com o e-mail confirmado, para as regras do Firestore
-      await onConfirmado(user)
+      await seguir()
     } catch (err) {
       console.error(err)
       setErro(authErro(err))
@@ -280,7 +324,7 @@ function ConfirmarEmail({ user, onConfirmado }: { user: User; onConfirmado: (u: 
         <MailCheck className="size-10 text-info-fg" aria-hidden />
         <h1 className="display mt-5 text-3xl sm:text-4xl">Confirme seu e-mail</h1>
         <p className="mt-3 text-muted">
-          Enviamos um link para <span className="text-ink">{user.email}</span>. Abra o e-mail, toque no link e volte aqui. Se não achar, olhe no spam.
+          Enviamos um link para <span className="text-ink">{user.email}</span>. Toque no botão do e-mail e esta tela segue sozinha. Se não achar o e-mail, olhe no spam ou nas promoções.
         </p>
         {erro && (
           <p role="alert" className="mt-6 text-sm text-danger">
@@ -298,6 +342,34 @@ function ConfirmarEmail({ user, onConfirmado }: { user: User; onConfirmado: (u: 
         <button onClick={() => signOut(auth)} className="mt-8 text-sm text-muted hover:text-ink">
           Usar outra conta
         </button>
+      </main>
+    </div>
+  )
+}
+
+function AbrindoPainel({ abrir }: { abrir: () => Promise<void> }) {
+  const [erro, setErro] = useState<string | null>(null)
+  const foi = useRef(false)
+  useEffect(() => {
+    if (foi.current) return
+    foi.current = true
+    abrir().catch((err) => {
+      console.error(err)
+      setErro(authErro(err))
+    })
+  }, [abrir])
+  if (!erro) return <FullPageSpinner />
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <PublicHeader minimal />
+      <main className="mx-auto w-full max-w-md flex-1 px-5 pb-16 pt-[10vh] sm:px-8">
+        <h1 className="display text-3xl">Não deu para abrir o painel</h1>
+        <p role="alert" className="mt-3 text-danger">
+          {erro}
+        </p>
+        <Button size="lg" className="mt-8 w-full" onClick={() => window.location.reload()}>
+          Tentar de novo
+        </Button>
       </main>
     </div>
   )

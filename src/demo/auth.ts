@@ -73,3 +73,18 @@ export async function reload(user: User) {
 export async function getIdToken(user: User, _forcar?: boolean) {
   return `demo-token-${user.uid}`
 }
+
+// Links dos e-mails (página /acao). Na demonstração não há e-mail, então só fazem de conta.
+export async function applyActionCode(_auth: unknown, _code: string) {
+  await latencia(300)
+  if (atual) atual.emailVerified = true
+}
+
+export async function verifyPasswordResetCode(_auth: unknown, _code: string) {
+  await latencia(300)
+  return DEMO_USER.email
+}
+
+export async function confirmPasswordReset(_auth: unknown, _code: string, _senha: string) {
+  await latencia(300)
+}

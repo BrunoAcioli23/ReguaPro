@@ -28,6 +28,7 @@ const Assinar = lazy(() => import('@/pages/app/Assinar'))
 const Admin = lazy(() => import('@/pages/admin/Admin'))
 const Termos = lazy(() => import('@/pages/public/Termos'))
 const Privacidade = lazy(() => import('@/pages/public/Privacidade'))
+const AcaoConta = lazy(() => import('@/pages/public/AcaoConta'))
 
 function Protegido({ children }: { children: ReactNode }) {
   const { user, shop, loading } = useAuth()
@@ -51,6 +52,7 @@ const router = createBrowserRouter([
   { path: '/admin', element: s(<Admin />) },
   { path: '/termos', element: s(<Termos />) },
   { path: '/privacidade', element: s(<Privacidade />) },
+  { path: '/acao', element: s(<AcaoConta />) },
   {
     path: '/painel/fila/cartaz',
     element: s(
