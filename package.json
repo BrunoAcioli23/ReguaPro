@@ -9,7 +9,7 @@
     "build": "tsc -b && vite build && node scripts/spa-fallback.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -b",
-    "test:regras": "npx -y firebase-tools@latest emulators:exec --only firestore --project demo-reguapro \"node --test tests/\""
+    "test:regras": "npx -y firebase-tools@latest emulators:exec --only firestore --project demo-reguapro \"node --test tests/*.test.mjs\""
   },
   "dependencies": {
     "clsx": "^2.1.1",
