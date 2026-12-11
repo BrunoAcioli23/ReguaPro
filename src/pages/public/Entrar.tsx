@@ -37,7 +37,7 @@ export default function Entrar() {
   async function esqueci() {
     if (!email.includes('@')) return setErro('Escreva seu e-mail acima e clique de novo em "Esqueci a senha".')
     try {
-      await sendPasswordResetEmail(auth, email.trim())
+      await sendPasswordResetEmail(auth, email.trim(), { url: `${window.location.origin}/entrar` })
       toast.success('Enviamos um link para redefinir a senha', { description: email.trim() })
     } catch (err) {
       setErro(authErro(err))

@@ -18,6 +18,8 @@ import type { PlanoId } from '@/lib/types'
 // O que a pessoa preencheu fica guardado até ela confirmar o e-mail (pode confirmar em outra aba).
 const PENDENTE = 'reguapro:cadastro'
 const CRIANDO = 'reguapro:criando'
+// Depois de confirmar, a página do Firebase mostra "Continuar", que volta para cá.
+const VOLTA = { url: `${window.location.origin}/criar-conta` }
 type Pendente = { nome: string; dono: string; plano: PlanoId }
 const lerPendente = (): Pendente | null => {
   try {
@@ -96,7 +98,7 @@ export default function CriarConta() {
       localStorage.setItem(PENDENTE, JSON.stringify(dados))
       const u = (await createUserWithEmailAndPassword(auth, email.trim(), senha)).user
       if (dados.dono) await updateProfile(u, { displayName: dados.dono })
-      await sendEmailVerification(u)
+      await sendEmailVerification(u, VOLTA)
       // A tela de confirmar e-mail aparece sozinha: há usuário, sem barbearia e sem e-mail confirmado.
       setEnviando(false)
     } catch (err) {
@@ -308,7 +310,7 @@ function ConfirmarEmail({ user, onConfirmado }: { user: User; onConfirmado: (u: 
   async function reenviar() {
     setReenviando(true)
     try {
-      await sendEmailVerification(user)
+      await sendEmailVerification(user, VOLTA)
       toast.success('E-mail reenviado', { description: user.email ?? undefined })
     } catch (err) {
       setErro(authErro(err))
