@@ -14,7 +14,7 @@ export const app = initializeApp({
 })
 
 export const auth = getAuth(app)
-auth.languageCode = 'pt-BR'
+// Sem languageCode: com ele o Firebase troca os e-mails personalizados (server/emails) pelos modelos traduzidos padrão.
 
 // Cache local: o painel abre instantâneo e continua funcionando com internet ruim.
 export const db = initializeFirestore(app, {

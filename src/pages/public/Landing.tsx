@@ -4,7 +4,7 @@ import { PublicHeader } from '@/components/app/PublicHeader'
 import { ButtonLink, buttonClass } from '@/components/ui'
 import { Mark } from '@/components/ui/Logo'
 import { cn } from '@/lib/cn'
-import { CADASTRO_ABERTO, contatoLink } from '@/lib/config'
+import { CADASTRO_ABERTO, contatoLink, DIAS_TESTE } from '@/lib/config'
 import { money } from '@/lib/format'
 import { PLANOS } from '@/lib/plans'
 import type { PlanoId } from '@/lib/types'
@@ -50,10 +50,31 @@ const RESUMO: Record<PlanoId, string> = {
 }
 
 const FAQ = [
+  { q: 'Preciso de cartão para testar?', a: `Não. Você cria a conta e usa ${DIAS_TESTE} dias sem pagar nada nem cadastrar cartão.` },
+  { q: `E depois dos ${DIAS_TESTE} dias?`, a: 'Se assinar, tudo continua igual. Se não, o painel fica só para consulta. Nada é apagado.' },
+  { q: 'Como eu pago?', a: 'Pix, boleto ou cartão, todo mês. Sem fidelidade: cancela quando quiser.' },
   { q: 'O cliente precisa baixar aplicativo?', a: 'Não. Ele abre o link ou o QR code no navegador do celular. Sem senha, sem cadastro.' },
   { q: 'Dois clientes podem pegar o mesmo horário?', a: 'Não. O segundo vê na hora que o horário foi pego e escolhe outro.' },
   { q: 'Posso trocar de plano?', a: 'Quando quiser, nas configurações. Nenhum atendimento ou cliente é apagado.' },
 ]
+
+const PASSOS = [
+  { t: 'Crie a conta', d: 'Nome da barbearia, e-mail e senha. Sem cartão.' },
+  { t: `Use ${DIAS_TESTE} dias de graça`, d: 'Fila, agenda, clientes e caixa liberados no plano que você escolher.' },
+  { t: 'Gostou? Assine', d: 'Pix, boleto ou cartão. Se não assinar, nada é cobrado.' },
+]
+
+function ChamadaTeste({ size = 'lg', children }: { size?: 'md' | 'lg'; children?: ReactNode }) {
+  return CADASTRO_ABERTO ? (
+    <ButtonLink to="/criar-conta" size={size}>
+      {children ?? `Testar ${DIAS_TESTE} dias grátis`}
+    </ButtonLink>
+  ) : (
+    <a href={contatoLink('Olá! Quero usar o RéguaPro na minha barbearia.')} target="_blank" rel="noreferrer" className={buttonClass('primary', size)}>
+      Quero usar na minha barbearia
+    </a>
+  )
+}
 
 export default function Landing() {
   return (
@@ -66,24 +87,20 @@ export default function Landing() {
           <h1 className="display max-w-[12ch] text-[clamp(2.6rem,5.6vw,4.5rem)]">Agenda, fila e caixa da sua barbearia.</h1>
           <p className="mt-6 max-w-[30rem] text-lg text-muted">O cliente marca horário ou entra na fila pelo celular. Você vê quanto entrou no dia.</p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            {CADASTRO_ABERTO ? (
-              <ButtonLink to="/criar-conta" size="lg">
-                Criar conta da barbearia
-              </ButtonLink>
-            ) : (
-              <a
-                href={contatoLink('Olá! Quero usar o RéguaPro na minha barbearia.')}
-                target="_blank"
-                rel="noreferrer"
-                className={buttonClass('primary', 'lg')}
-              >
-                Quero usar na minha barbearia
-              </a>
-            )}
+            <ChamadaTeste />
             <a href="#precos" className="inline-flex h-12 items-center px-4 font-semibold text-muted hover:text-ink">
               Ver preços
             </a>
           </div>
+          {CADASTRO_ABERTO && (
+            <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm text-faint">
+              <span>Sem cartão de crédito</span>
+              <span aria-hidden>·</span>
+              <span>Sem fidelidade</span>
+              <span aria-hidden>·</span>
+              <span>Pix, boleto ou cartão</span>
+            </p>
+          )}
         </div>
 
         {/* Dois celulares: o painel do barbeiro e o celular do cliente sendo chamado */}
@@ -133,10 +150,35 @@ export default function Landing() {
         </div>
       </section>
 
+      {/* Teste grátis */}
+      {CADASTRO_ABERTO && (
+        <section className="border-t border-line">
+          <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8 lg:py-28">
+            <div className="grid grid-cols-[minmax(0,1fr)] items-end gap-6 lg:grid-cols-[minmax(0,1fr)_auto]">
+              <div>
+                <p className="num display text-[clamp(4.5rem,12vw,8.5rem)] leading-[0.85] text-primary-fg">{DIAS_TESTE} dias</p>
+                <h2 className="display mt-3 text-[clamp(2rem,4vw,3rem)]">grátis para testar tudo.</h2>
+              </div>
+              <ChamadaTeste>Começar o teste</ChamadaTeste>
+            </div>
+            <ol className="mt-14 grid gap-px overflow-hidden rounded-lg border border-line bg-line md:grid-cols-3">
+              {PASSOS.map((p, i) => (
+                <li key={p.t} className="bg-bg p-6 sm:p-8">
+                  <span className="num text-sm font-semibold text-faint">{String(i + 1).padStart(2, '0')}</span>
+                  <h3 className="mt-3 text-lg font-bold">{p.t}</h3>
+                  <p className="mt-1.5 text-muted">{p.d}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+      )}
+
       {/* Preços */}
       <section id="precos" className="scroll-mt-6 border-t border-line">
         <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8 lg:py-28">
           <h2 className="display text-[clamp(2rem,4vw,3rem)]">Preços</h2>
+          {CADASTRO_ABERTO && <p className="mt-3 text-lg text-muted">Todos com {DIAS_TESTE} dias grátis. Você só paga se continuar.</p>}
           <div className="mt-10 grid gap-px overflow-hidden rounded-lg border border-line bg-line md:grid-cols-3">
             {PLANOS.map((p) => {
               const destaque = p.id === 'platinum'
@@ -151,7 +193,7 @@ export default function Landing() {
                   <p className="mt-3 flex-1 text-muted">{RESUMO[p.id]}</p>
                   {CADASTRO_ABERTO ? (
                     <ButtonLink to={`/criar-conta?plano=${p.id}`} variant={destaque ? 'primary' : 'secondary'} className="mt-6">
-                      Começar com o {p.nome}
+                      Testar o {p.nome} grátis
                     </ButtonLink>
                   ) : (
                     <a
@@ -178,6 +220,19 @@ export default function Landing() {
           </dl>
         </div>
       </section>
+
+      {CADASTRO_ABERTO && (
+        <section className="relative border-t border-line">
+          <span className="listras absolute inset-x-0 top-0 h-1" aria-hidden />
+          <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-5 py-16 sm:px-8 md:flex-row md:items-center md:justify-between lg:py-20">
+            <div>
+              <h2 className="display text-[clamp(1.8rem,3.5vw,2.6rem)]">Teste na sua barbearia esta semana.</h2>
+              <p className="mt-2 text-muted">{DIAS_TESTE} dias grátis, sem cartão. Cancela quando quiser.</p>
+            </div>
+            <ChamadaTeste />
+          </div>
+        </section>
+      )}
 
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-faint sm:px-8">
